@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ru" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Каталог скидок — Steam Tracker</title>
+  <!-- DJANGO: {% load static %} — replace asset paths with {% static '...' %} -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<!-- BASE: header START -->
+<header>
+  <nav class="navbar navbar-expand-lg navbar-dark st-navbar" aria-label="Основная навигация">
+    <div class="container st-container">
+      <a class="navbar-brand d-flex align-items-center gap-2" href="catalog.html"><!-- URL: catalog -->
+        <i class="bi bi-steam" aria-hidden="true"></i> Steam Tracker
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Открыть меню">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="mainNav">
+        <!-- DJANGO: add aria-current="page" to the link whose url_name matches request.resolver_match.url_name -->
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          <li class="nav-item"><a class="nav-link" href="catalog.html">Каталог</a></li><!-- URL: catalog -->
+          <li class="nav-item"><a class="nav-link" href="watchlist.html">Избранное</a></li><!-- URL: watchlist -->
+          <li class="nav-item"><a class="nav-link" href="notifications.html">Уведомления</a></li><!-- URL: notifications -->
+        </ul>
+        <!-- IF user.is_authenticated -->
+        <ul class="navbar-nav">
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <i class="bi bi-person-circle" aria-hidden="true"></i> demo<!-- VAR: user.username -->
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end st-dropdown">
+              <li><a class="dropdown-item" href="profile.html">Профиль</a></li><!-- URL: profile -->
+              <li><a class="dropdown-item" href="login.html">Выход</a></li><!-- URL: logout (POST form in Django 5) -->
+            </ul>
+          </li>
+        </ul>
+        <!-- ELSE -->
+        <!--
+        <ul class="navbar-nav">
+          <li class="nav-item"><a class="nav-link" href="login.html">Вход</a></li>
+          <li class="nav-item"><a class="nav-link" href="register.html">Регистрация</a></li>
+        </ul>
+        -->
+        <!-- ENDIF -->
+      </div>
+    </div>
+  </nav>
+</header>
+<!-- BASE: header END -->
+<!-- BASE: messages START -->
+<!-- FOR message in messages -->
+<!-- ENDFOR -->
+<!-- BASE: messages END -->
+<main class="container st-container py-4 py-lg-5">
+<!-- BLOCK content START -->
+<div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-4">
+  <h1 class="st-page-title">Каталог скидок</h1>
+  <span class="st-counter">Найдено: 150<!-- VAR: page_obj.paginator.count --> игр</span>
+</div>
+
+<section class="st-panel mb-4" aria-labelledby="topTitle">
+  <div class="st-panel-header d-flex align-items-center justify-content-between">
+    <h2 class="st-section-title" id="topTitle">Топ-10 скидок сегодня</h2>
+    <button class="btn btn-sm st-btn-outline" type="button" data-bs-toggle="collapse" data-bs-target="#topDiscounts" aria-expanded="false" aria-controls="topDiscounts">
+      <i class="bi bi-bar-chart" aria-hidden="true"></i> Показать
+    </button>
+  </div>
+  <div class="collapse" id="topDiscounts">
+    <div class="st-panel-body">
+      <div class="st-chart-sm"><canvas id="topDiscountsChart" aria-label="График: топ-10 скидок" role="img"></canvas></div>
+    </div>
+  </div>
+</section>
+
+<form class="st-form st-panel st-panel-body mb-4" method="get" action="catalog.html"><!-- URL: catalog -->
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-6 col-xl-3">
+      <label class="st-label form-label" for="q">Поиск</label>
+      <input class="form-control" type="text" id="q" name="q" placeholder="Поиск по названию" value=""><!-- VAR: request.GET.q -->
+    </div>
+    <div class="col-12 col-sm-6 col-md-3 col-xl-2">
+      <label class="st-label form-label" for="genre">Жанр</label>
+      <select class="form-select" id="genre" name="genre"><!-- FOR genre in genres; selected if request.GET.genre == genre -->
+          <option value="">Все жанры</option>
+          <option value="Экшен">Экшен</option>
+          <option value="RPG">RPG</option>
+          <option value="Инди">Инди</option>
+          <option value="Приключения">Приключения</option>
+          <option value="Стратегия">Стратегия</option>
+          <option value="Симулятор">Симулятор</option>
+      </select>
+    </div>
+    <div class="col-12 col-sm-6 col-md-3 col-xl-2">
+      <label class="st-label form-label" for="sort">Сортировка</label>
+      <select class="form-select" id="sort" name="sort"><!-- VAR: request.GET.sort -->
+        <option value="-discount_percent" selected>По скидке</option>
+        <option value="final_price">Сначала дешёвые</option>
+        <option value="-final_price">Сначала дорогие</option>
+        <option value="name">По названию</option>
+      </select>
+    </div>
+    <div class="col-12 col-md-4 col-xl-2">
+      <div class="form-check py-2">
+        <input class="form-check-input" type="checkbox" id="only_discount" name="only_discount" value="1"><!-- IF request.GET.only_discount: checked -->
+        <label class="form-check-label" for="only_discount">Только со скидкой</label>
+      </div>
+    </div>
+    <div class="col-12 col-md-8 col-xl-3 d-flex gap-2">
+      <button class="btn st-btn-primary flex-grow-1" type="submit">Применить</button>
+      <a class="btn st-btn-outline" href="catalog.html">Сбросить</a><!-- URL: catalog -->
+    </div>
+  </div>
+</form>
+
+<!-- IF games -->
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-4 g-3">
+<!-- FOR game in games -->
+<div class="col">
+  <article class="st-game-card h-100 d-flex flex-column position-relative">
+    <img class="st-cover" src="https://cdn.cloudflare.steamstatic.com/steam/apps/1245620/header.jpg" alt="Обложка игры ELDEN RING" loading="lazy" onerror="this.src='assets/img/placeholder.svg'"><!-- VAR: game.header_image -->
+    <div class="p-3 d-flex flex-column flex-grow-1 gap-2">
+      <h2 class="h6 mb-0"><a class="st-card-title stretched-link" href="game.html">ELDEN RING<!-- VAR: game.name --></a></h2><!-- URL: game_detail game.appid -->
+      <div class="st-genres">RPG, Экшен<!-- VAR: game.genres --></div>
+      <div class="mt-auto d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <div class="st-price">
+          <!-- IF game.discount_percent -->
+          <span class="st-badge-discount">-40%<!-- VAR: game.discount_percent --></span>
+          <span class="st-price-old">$59.99<!-- VAR: game.initial_price --></span>
+          <!-- ENDIF -->
+          <span class="st-price-final">$35.99<!-- VAR: game.final_price --></span>
+        </div>
+        <a class="btn btn-sm st-btn-outline st-above-link" href="game.html"><i class="bi bi-bell" aria-hidden="true"></i> Следить</a><!-- URL: game_detail game.appid -->
+      </div>
+    </div>
+  </article>
+</div>
+<!-- ENDFOR -->
+<!-- REPEAT (mock): game -->
+<div class="col">
+  <article class="st-game-card h-100 d-flex flex-column position-relative">
+    <img class="st-cover" src="https://cdn.cloudflare.steamstatic.com/steam/apps/1091500/header.jpg" alt="Обложка игры Cyberpunk 2077" loading="lazy" onerror="this.src='assets/img/placeholder.svg'"><!-- VAR: game.header_image -->
+    <div class="p-3 d-flex flex-column flex-grow-1 gap-2">
+      <h2 class="h6 mb-0"><a class="st-card-title stretched-link" href="game.html">Cyberpunk 2077<!-- VAR: game.name --></a></h2><!-- URL: game_detail game.appid -->
+      <div class="st-genres">RPG, Экшен<!-- VAR: game.genres --></div>
+      <div class="mt-auto d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <div class="st-price">
+          <!-- IF game.discount_percent -->
+          <span class="st-badge-discount">-50%<!-- VAR: game.discount_percent --></span>
+          <span class="st-price-old">$59.99<!-- VAR: game.initial_price --></span>
+          <!-- ENDIF -->
+          <span class="st-price-final">$29.99<!-- VAR: game.final_price --></span>
+        </div>
+        <a class="btn btn-sm st-btn-outline st-above-link" href="game.html"><i class="bi bi-bell" aria-hidden="true"></i> Следить</a><!-- URL: game_detail game.appid -->
+      </div>
+    </div>
+  </article>
+</div>
+<!-- REPEAT (mock): game -->
+<div class="col">
+  <article class="st-game-card h-100 d-flex flex-column position-relative">
+    <img class="st-cover" src="https://cdn.cloudflare.steamstatic.com/steam/apps/292030/header.jpg" alt="Обложка игры Ведьмак 3: Дикая Охота" loading="lazy" onerror="this.src='assets/img/placeholder.svg'"><!-- VAR: game.header_image -->
+    <div class="p-3 d-flex flex-column flex-grow-1 gap-2">
+      <h2 class="h6 mb-0"><a class="st-card-title stretched-link" href="game.html">Ведьмак 3: Дикая Охота<!-- VAR: game.name --></a></h2><!-- URL: game_detail game.appid -->
+      <div class="st-genres">RPG, Приключения<!-- VAR: game.genres --></div>
+      <div class="mt-auto d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <div class="st-price">
+          <!-- IF game.discount_percent -->
+          <span class="st-badge-discount">-80%<!-- VAR: game.discount_percent --></span>
+          <span class="st-price-old">$39.99<!-- VAR: game.initial_price --></span>
+          <!-- ENDIF -->
+          <span class="st-price-final">$7.99<!-- VAR: game.final_price --></span>
+        </div>
+        <a class="btn btn-sm st-btn-outline st-above-link" href="game.html"><i class="bi bi-bell" aria-hidden="true"></i> Следить</a><!-- URL: game_detail game.appid -->
+      </div>
+    </div>
+  </article>
+</div>
+<!-- REPEAT (mock): game -->
+<div class="col">
+  <article class="st-game-card h-100 d-flex flex-column position-relative">
+    <img class="st-cover" src="https://cdn.cloudflare.steamstatic.com/steam/apps/1174180/header.jpg" alt="Обложка игры Red Dead Redemption 2" loading="lazy" onerror="this.src='assets/img/placeholder.svg'"><!-- VAR: game.header_image -->
+    <div class="p-3 d-flex flex-column flex-grow-1 gap-2">
+      <h2 class="h6 mb-0"><a class="st-card-title stretched-link" href="game.html">Red Dead Redemption 2<!-- VAR: game.name --></a></h2><!-- URL: game_detail game.appid -->
+      <div class="st-genres">Экшен, Приключения<!-- VAR: game.genres --></div>
+      <div class="mt-auto d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <div class="st-price">
+          <!-- IF game.discount_percent -->
+          <span class="st-badge-discount">-75%<!-- VAR: game.discount_percent --></span>
+          <span class="st-price-old">$59.99<!-- VAR: game.initial_price --></span>
+          <!-- ENDIF -->
+          <span class="st-price-final">$14.99<!-- VAR: game.final_price --></span>
+        </div>
+        <a class="btn btn-sm st-btn-outline st-above-link" href="game.html"><i class="bi bi-bell" aria-hidden="true"></i> Следить</a><!-- URL: game_detail game.appid -->
+      </div>
+    </div>
+  </article>
+</div>
+<!-- REPEAT (mock): game -->
+<div class="col">
+  <article class="st-game-card h-100 d-flex flex-column position-relative">
+    <img class="st-cover" src="https://cdn.cloudflare.steamstatic.com/steam/apps/271590/header.jpg" alt="Обложка игры Grand Theft Auto V" loading="lazy" onerror="this.src='assets/img/placeholder.svg'"><!-- VAR: game.header_image -->
+    <div class="p-3 d-flex flex-column flex-grow-1 gap-2">
+      <h2 class="h6 mb-0"><a class="st-card-title stretched-link" href="game.html">Grand Theft Auto V<!-- VAR: game.name --></a></h2><!-- URL: game_detail game.appid -->
+      <div class="st-genres">Экшен, Приключения<!-- VAR: game.genres --></div>
+      <div class="mt-auto d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <div class="st-price">
+          <!-- IF game.discount_percent -->
+          <span class="st-badge-discount">-50%<!-- VAR: game.discount_percent --></span>
+          <span class="st-price-old">$29.99<!-- VAR: game.initial_price --></span>
+          <!-- ENDIF -->
+          <span class="st-price-final">$14.99<!-- VAR: game.final_price --></span>
+        </div>
+        <a class="btn btn-sm st-btn-outline st-above-link" href="game.html"><i class="bi bi-bell" aria-hidden="true"></i> Следить</a><!-- URL: game_detail game.appid -->
+      </div>
+    </div>
+  </article>
+</div>
+<!-- REPEAT (mock): game -->
+<div class="col">
+  <article class="st-game-card h-100 d-flex flex-column position-relative">
+    <img class="st-cover" src="https://cdn.cloudflare.steamstatic.com/steam/apps/252490/header.jpg" alt="Обложка игры Rust" loading="lazy" onerror="this.src='assets/img/placeholder.svg'"><!-- VAR: game.header_image -->
+    <div class="p-3 d-flex flex-column flex-grow-1 gap-2">
+      <h2 class="h6 mb-0"><a class="st-card-title stretched-link" href="game.html">Rust<!-- VAR: game.name --></a></h2><!-- URL: game_detail game.appid -->
+      <div class="st-genres">Экшен, Симулятор<!-- VAR: game.genres --></div>
+      <div class="mt-auto d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <div class="st-price">
+          <!-- IF game.discount_percent -->
+          <span class="st-badge-discount">-50%<!-- VAR: game.discount_percent --></span>
+          <span class="st-price-old">$39.99<!-- VAR: game.initial_price --></span>
+          <!-- ENDIF -->
+          <span class="st-price-final">$19.99<!-- VAR: game.final_price --></span>
+        </div>
+        <a class="btn btn-sm st-btn-outline st-above-link" href="game.html"><i class="bi bi-bell" aria-hidden="true"></i> Следить</a><!-- URL: game_detail game.appid -->
+      </div>
+    </div>
+  </article>
+</div>
+<!-- REPEAT (mock): game -->
+<div class="col">
+  <article class="st-game-card h-100 d-flex flex-column position-relative">
+    <img class="st-cover" src="https://cdn.cloudflare.steamstatic.com/steam/apps/367520/header.jpg" alt="Обложка игры Hollow Knight" loading="lazy" onerror="this.src='assets/img/placeholder.svg'"><!-- VAR: game.header_image -->
+    <div class="p-3 d-flex flex-column flex-grow-1 gap-2">
+      <h2 class="h6 mb-0"><a class="st-card-title stretched-link" href="game.html">Hollow Knight<!-- VAR: game.name --></a></h2><!-- URL: game_detail game.appid -->
+      <div class="st-genres">Инди, Экшен<!-- VAR: game.genres --></div>
+      <div class="mt-auto d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <div class="st-price">
+          <!-- IF game.discount_percent -->
+          <span class="st-badge-discount">-50%<!-- VAR: game.discount_percent --></span>
+          <span class="st-price-old">$14.99<!-- VAR: game.initial_price --></span>
+          <!-- ENDIF -->
+          <span class="st-price-final">$7.49<!-- VAR: game.final_price --></span>
+        </div>
+        <a class="btn btn-sm st-btn-outline st-above-link" href="game.html"><i class="bi bi-bell" aria-hidden="true"></i> Следить</a><!-- URL: game_detail game.appid -->
+      </div>
+    </div>
+  </article>
+</div>
+<!-- REPEAT (mock): game -->
+<div class="col">
+  <article class="st-game-card h-100 d-flex flex-column position-relative">
+    <img class="st-cover" src="https://cdn.cloudflare.steamstatic.com/steam/apps/105600/header.jpg" alt="Обложка игры Terraria" loading="lazy" onerror="this.src='assets/img/placeholder.svg'"><!-- VAR: game.header_image -->
+    <div class="p-3 d-flex flex-column flex-grow-1 gap-2">
+      <h2 class="h6 mb-0"><a class="st-card-title stretched-link" href="game.html">Terraria<!-- VAR: game.name --></a></h2><!-- URL: game_detail game.appid -->
+      <div class="st-genres">Инди, Приключения<!-- VAR: game.genres --></div>
+      <div class="mt-auto d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <div class="st-price">
+          <!-- IF game.discount_percent -->
+          <span class="st-badge-discount">-50%<!-- VAR: game.discount_percent --></span>
+          <span class="st-price-old">$9.99<!-- VAR: game.initial_price --></span>
+          <!-- ENDIF -->
+          <span class="st-price-final">$4.99<!-- VAR: game.final_price --></span>
+        </div>
+        <a class="btn btn-sm st-btn-outline st-above-link" href="game.html"><i class="bi bi-bell" aria-hidden="true"></i> Следить</a><!-- URL: game_detail game.appid -->
+      </div>
+    </div>
+  </article>
+</div>
+<!-- REPEAT (mock): game -->
+<div class="col">
+  <article class="st-game-card h-100 d-flex flex-column position-relative">
+    <img class="st-cover" src="https://cdn.cloudflare.steamstatic.com/steam/apps/892970/header.jpg" alt="Обложка игры Valheim" loading="lazy" onerror="this.src='assets/img/placeholder.svg'"><!-- VAR: game.header_image -->
+    <div class="p-3 d-flex flex-column flex-grow-1 gap-2">
+      <h2 class="h6 mb-0"><a class="st-card-title stretched-link" href="game.html">Valheim<!-- VAR: game.name --></a></h2><!-- URL: game_detail game.appid -->
+      <div class="st-genres">Инди, Симулятор<!-- VAR: game.genres --></div>
+      <div class="mt-auto d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <div class="st-price">
+          <!-- IF game.discount_percent -->
+          <span class="st-badge-discount">-40%<!-- VAR: game.discount_percent --></span>
+          <span class="st-price-old">$19.99<!-- VAR: game.initial_price --></span>
+          <!-- ENDIF -->
+          <span class="st-price-final">$11.99<!-- VAR: game.final_price --></span>
+        </div>
+        <a class="btn btn-sm st-btn-outline st-above-link" href="game.html"><i class="bi bi-bell" aria-hidden="true"></i> Следить</a><!-- URL: game_detail game.appid -->
+      </div>
+    </div>
+  </article>
+</div>
+<!-- REPEAT (mock): game -->
+<div class="col">
+  <article class="st-game-card h-100 d-flex flex-column position-relative">
+    <img class="st-cover" src="https://cdn.cloudflare.steamstatic.com/steam/apps/570/header.jpg" alt="Обложка игры Dota 2: Боевой пропуск" loading="lazy" onerror="this.src='assets/img/placeholder.svg'"><!-- VAR: game.header_image -->
+    <div class="p-3 d-flex flex-column flex-grow-1 gap-2">
+      <h2 class="h6 mb-0"><a class="st-card-title stretched-link" href="game.html">Dota 2: Боевой пропуск<!-- VAR: game.name --></a></h2><!-- URL: game_detail game.appid -->
+      <div class="st-genres">Стратегия<!-- VAR: game.genres --></div>
+      <div class="mt-auto d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <div class="st-price">
+          <!-- IF game.discount_percent -->
+          <span class="st-badge-discount">-10%<!-- VAR: game.discount_percent --></span>
+          <span class="st-price-old">$9.99<!-- VAR: game.initial_price --></span>
+          <!-- ENDIF -->
+          <span class="st-price-final">$8.99<!-- VAR: game.final_price --></span>
+        </div>
+        <a class="btn btn-sm st-btn-outline st-above-link" href="game.html"><i class="bi bi-bell" aria-hidden="true"></i> Следить</a><!-- URL: game_detail game.appid -->
+      </div>
+    </div>
+  </article>
+</div>
+<!-- REPEAT (mock): game -->
+<div class="col">
+  <article class="st-game-card h-100 d-flex flex-column position-relative">
+    <img class="st-cover" src="https://cdn.cloudflare.steamstatic.com/steam/apps/413150/header.jpg" alt="Обложка игры Stardew Valley" loading="lazy" onerror="this.src='assets/img/placeholder.svg'"><!-- VAR: game.header_image -->
+    <div class="p-3 d-flex flex-column flex-grow-1 gap-2">
+      <h2 class="h6 mb-0"><a class="st-card-title stretched-link" href="game.html">Stardew Valley<!-- VAR: game.name --></a></h2><!-- URL: game_detail game.appid -->
+      <div class="st-genres">Инди, Симулятор<!-- VAR: game.genres --></div>
+      <div class="mt-auto d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <div class="st-price">
+          <!-- IF not game.discount_percent -->
+          <span class="st-price-plain">$14.99<!-- VAR: game.final_price --></span>
+          <!-- ENDIF -->
+        </div>
+        <a class="btn btn-sm st-btn-outline st-above-link" href="game.html"><i class="bi bi-bell" aria-hidden="true"></i> Следить</a><!-- URL: game_detail game.appid -->
+      </div>
+    </div>
+  </article>
+</div>
+<!-- REPEAT (mock): game -->
+<div class="col">
+  <article class="st-game-card h-100 d-flex flex-column position-relative">
+    <img class="st-cover" src="https://cdn.cloudflare.steamstatic.com/steam/apps/730/header.jpg" alt="Обложка игры Counter-Strike 2: Prime" loading="lazy" onerror="this.src='assets/img/placeholder.svg'"><!-- VAR: game.header_image -->
+    <div class="p-3 d-flex flex-column flex-grow-1 gap-2">
+      <h2 class="h6 mb-0"><a class="st-card-title stretched-link" href="game.html">Counter-Strike 2: Prime<!-- VAR: game.name --></a></h2><!-- URL: game_detail game.appid -->
+      <div class="st-genres">Экшен<!-- VAR: game.genres --></div>
+      <div class="mt-auto d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <!-- IF not game.is_available -->
+        <span class="st-badge-unavailable">Нет в продаже</span>
+        <!-- ENDIF -->
+        <a class="btn btn-sm st-btn-outline st-above-link" href="game.html"><i class="bi bi-bell" aria-hidden="true"></i> Следить</a><!-- URL: game_detail game.appid -->
+      </div>
+    </div>
+  </article>
+</div>
+</div>
+
+<!-- IF page_obj.has_other_pages -->
+<nav class="mt-4" aria-label="Страницы каталога">
+  <ul class="pagination st-pagination justify-content-center flex-wrap">
+    <li class="page-item disabled"><span class="page-link" aria-label="Назад">&laquo;</span></li><!-- IF page_obj.has_previous: link to ?page=page_obj.previous_page_number + other params -->
+    <li class="page-item active" aria-current="page"><span class="page-link">1</span></li>
+    <li class="page-item"><a class="page-link" href="catalog.html?page=2&amp;only_discount=1">2</a></li>
+    <li class="page-item"><a class="page-link" href="catalog.html?page=3&amp;only_discount=1">3</a></li>
+    <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+    <li class="page-item"><a class="page-link" href="catalog.html?page=13&amp;only_discount=1">13</a></li>
+    <li class="page-item"><a class="page-link" href="catalog.html?page=2&amp;only_discount=1" aria-label="Вперёд">&raquo;</a></li><!-- IF page_obj.has_next -->
+  </ul>
+</nav>
+<!-- ENDIF -->
+
+<!-- ELSE (empty state) -->
+<!--
+<div class="st-panel st-empty">
+  <i class="bi bi-search" aria-hidden="true"></i>
+  <p class="h5 text-light mt-3">Ничего не найдено</p>
+  <p>Попробуйте изменить условия поиска.</p>
+  <a class="btn st-btn-primary" href="catalog.html">Сбросить фильтры</a>
+</div>
+-->
+<!-- ENDIF -->
+<!-- BLOCK content END -->
+</main>
+<!-- BASE: footer START -->
+<footer class="st-footer py-4 mt-5">
+  <div class="container st-container d-flex flex-column flex-md-row justify-content-between gap-2">
+    <span>Учебный проект. Данные Steam. Часть истории цен — демонстрационные данные.</span>
+    <span>&copy; 2026<!-- VAR: now "Y" --> Steam Tracker</span>
+  </div>
+</footer>
+<!-- BASE: footer END -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<!-- BLOCK scripts START -->
+<!-- DJANGO: {{ top_discounts|json_script:"top-discounts-data" }} -->
+<script id="top-discounts-data" type="application/json">{"labels": ["Ведьмак 3: Дикая Охота", "Red Dead Redemption 2", "Cyberpunk 2077", "Grand Theft Auto V", "Rust", "Hollow Knight", "Terraria", "ELDEN RING", "Valheim", "Dota 2: Боевой пропуск"], "discounts": [80, 75, 50, 50, 50, 50, 50, 40, 40, 10]}</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="assets/js/charts.js"></script>
+<!-- BLOCK scripts END -->
+</body>
+</html>

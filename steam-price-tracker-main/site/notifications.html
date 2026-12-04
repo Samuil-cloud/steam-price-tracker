@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ru" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>История уведомлений — Steam Tracker</title>
+  <!-- DJANGO: {% load static %} — replace asset paths with {% static '...' %} -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<!-- BASE: header START -->
+<header>
+  <nav class="navbar navbar-expand-lg navbar-dark st-navbar" aria-label="Основная навигация">
+    <div class="container st-container">
+      <a class="navbar-brand d-flex align-items-center gap-2" href="catalog.html"><!-- URL: catalog -->
+        <i class="bi bi-steam" aria-hidden="true"></i> Steam Tracker
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Открыть меню">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="mainNav">
+        <!-- DJANGO: add aria-current="page" to the link whose url_name matches request.resolver_match.url_name -->
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          <li class="nav-item"><a class="nav-link" href="catalog.html">Каталог</a></li><!-- URL: catalog -->
+          <li class="nav-item"><a class="nav-link" href="watchlist.html">Избранное</a></li><!-- URL: watchlist -->
+          <li class="nav-item"><a class="nav-link" href="notifications.html">Уведомления</a></li><!-- URL: notifications -->
+        </ul>
+        <!-- IF user.is_authenticated -->
+        <ul class="navbar-nav">
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <i class="bi bi-person-circle" aria-hidden="true"></i> demo<!-- VAR: user.username -->
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end st-dropdown">
+              <li><a class="dropdown-item" href="profile.html">Профиль</a></li><!-- URL: profile -->
+              <li><a class="dropdown-item" href="login.html">Выход</a></li><!-- URL: logout (POST form in Django 5) -->
+            </ul>
+          </li>
+        </ul>
+        <!-- ELSE -->
+        <!--
+        <ul class="navbar-nav">
+          <li class="nav-item"><a class="nav-link" href="login.html">Вход</a></li>
+          <li class="nav-item"><a class="nav-link" href="register.html">Регистрация</a></li>
+        </ul>
+        -->
+        <!-- ENDIF -->
+      </div>
+    </div>
+  </nav>
+</header>
+<!-- BASE: header END -->
+<!-- BASE: messages START -->
+<!-- FOR message in messages -->
+<!-- ENDFOR -->
+<!-- BASE: messages END -->
+<main class="container st-container py-4 py-lg-5">
+<!-- BLOCK content START -->
+<div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-4">
+  <h1 class="st-page-title">История уведомлений</h1>
+  <span class="st-counter">Всего: 12<!-- VAR: page_obj.paginator.count --></span>
+</div>
+
+<!-- IF page_obj -->
+<ul class="list-group st-panel">
+  <!-- FOR n in page_obj -->
+  <li class="list-group-item st-panel-body d-flex flex-wrap align-items-center gap-3">
+    <i class="bi bi-telegram fs-4 text-info" aria-label="Telegram"></i>
+    <img class="st-thumb" src="https://cdn.cloudflare.steamstatic.com/steam/apps/292030/header.jpg" alt="Обложка игры Ведьмак 3: Дикая Охота" onerror="this.src='assets/img/placeholder.svg'"><!-- VAR: n.game.header_image -->
+    <div class="flex-grow-1">
+      <a href="game.html">Ведьмак 3: Дикая Охота<!-- VAR: n.game.name --></a><!-- URL: game_detail n.game.appid -->
+      <div class="st-counter small">02.12.2026 14:31<!-- VAR: n.created_at|date:"d.m.Y H:i" --></div>
+    </div>
+    <div class="small">Цена: <strong>$7.99</strong><!-- VAR: n.price --> &middot; Цель: $9.99<!-- VAR: n.target_price --></div>
+    <div><!-- IF n.status == ... --><span class="st-badge st-badge-success">Отправлено</span><!-- VAR: n.get_status_display --></div>
+  </li>
+  <!-- ENDFOR -->
+  <!-- REPEAT (mock): n -->
+  <li class="list-group-item st-panel-body d-flex flex-wrap align-items-center gap-3">
+    <i class="bi bi-telegram fs-4 text-info" aria-label="Telegram"></i>
+    <img class="st-thumb" src="https://cdn.cloudflare.steamstatic.com/steam/apps/1174180/header.jpg" alt="Обложка игры Red Dead Redemption 2" onerror="this.src='assets/img/placeholder.svg'"><!-- VAR: n.game.header_image -->
+    <div class="flex-grow-1">
+      <a href="game.html">Red Dead Redemption 2<!-- VAR: n.game.name --></a><!-- URL: game_detail n.game.appid -->
+      <div class="st-counter small">01.12.2026 09:12<!-- VAR: n.created_at|date:"d.m.Y H:i" --></div>
+    </div>
+    <div class="small">Цена: <strong>$14.99</strong><!-- VAR: n.price --> &middot; Цель: $19.99<!-- VAR: n.target_price --></div>
+    <div><!-- IF n.status == ... --><span class="st-badge st-badge-success">Отправлено</span><!-- VAR: n.get_status_display --></div>
+  </li>
+  <!-- REPEAT (mock): n -->
+  <li class="list-group-item st-panel-body d-flex flex-wrap align-items-center gap-3">
+    <i class="bi bi-telegram fs-4 text-info" aria-label="Telegram"></i>
+    <img class="st-thumb" src="https://cdn.cloudflare.steamstatic.com/steam/apps/367520/header.jpg" alt="Обложка игры Hollow Knight" onerror="this.src='assets/img/placeholder.svg'"><!-- VAR: n.game.header_image -->
+    <div class="flex-grow-1">
+      <a href="game.html">Hollow Knight<!-- VAR: n.game.name --></a><!-- URL: game_detail n.game.appid -->
+      <div class="st-counter small">30.11.2026 21:05<!-- VAR: n.created_at|date:"d.m.Y H:i" --></div>
+    </div>
+    <div class="small">Цена: <strong>$7.49</strong><!-- VAR: n.price --> &middot; Цель: $7.99<!-- VAR: n.target_price --></div>
+    <div><!-- IF n.status == ... --><span class="st-badge st-badge-muted">Ожидает</span><!-- VAR: n.get_status_display --></div>
+  </li>
+  <!-- REPEAT (mock): n -->
+  <li class="list-group-item st-panel-body d-flex flex-wrap align-items-center gap-3">
+    <i class="bi bi-telegram fs-4 text-info" aria-label="Telegram"></i>
+    <img class="st-thumb" src="https://cdn.cloudflare.steamstatic.com/steam/apps/105600/header.jpg" alt="Обложка игры Terraria" onerror="this.src='assets/img/placeholder.svg'"><!-- VAR: n.game.header_image -->
+    <div class="flex-grow-1">
+      <a href="game.html">Terraria<!-- VAR: n.game.name --></a><!-- URL: game_detail n.game.appid -->
+      <div class="st-counter small">28.11.2026 18:40<!-- VAR: n.created_at|date:"d.m.Y H:i" --></div>
+    </div>
+    <div class="small">Цена: <strong>$4.99</strong><!-- VAR: n.price --> &middot; Цель: $5.99<!-- VAR: n.target_price --></div>
+    <div><!-- IF n.status == ... --><span class="st-badge st-badge-danger">Ошибка</span><!-- VAR: n.get_status_display --></div>
+  </li>
+  <!-- REPEAT (mock): n -->
+  <li class="list-group-item st-panel-body d-flex flex-wrap align-items-center gap-3">
+    <i class="bi bi-telegram fs-4 text-info" aria-label="Telegram"></i>
+    <img class="st-thumb" src="https://cdn.cloudflare.steamstatic.com/steam/apps/892970/header.jpg" alt="Обложка игры Valheim" onerror="this.src='assets/img/placeholder.svg'"><!-- VAR: n.game.header_image -->
+    <div class="flex-grow-1">
+      <a href="game.html">Valheim<!-- VAR: n.game.name --></a><!-- URL: game_detail n.game.appid -->
+      <div class="st-counter small">25.11.2026 12:00<!-- VAR: n.created_at|date:"d.m.Y H:i" --></div>
+    </div>
+    <div class="small">Цена: <strong>$11.99</strong><!-- VAR: n.price --> &middot; Цель: $12.99<!-- VAR: n.target_price --></div>
+    <div><!-- IF n.status == ... --><span class="st-badge st-badge-success">Отправлено</span><!-- VAR: n.get_status_display --></div>
+  </li>
+  <!-- REPEAT (mock): n -->
+  <li class="list-group-item st-panel-body d-flex flex-wrap align-items-center gap-3">
+    <i class="bi bi-telegram fs-4 text-info" aria-label="Telegram"></i>
+    <img class="st-thumb" src="https://cdn.cloudflare.steamstatic.com/steam/apps/1091500/header.jpg" alt="Обложка игры Cyberpunk 2077" onerror="this.src='assets/img/placeholder.svg'"><!-- VAR: n.game.header_image -->
+    <div class="flex-grow-1">
+      <a href="game.html">Cyberpunk 2077<!-- VAR: n.game.name --></a><!-- URL: game_detail n.game.appid -->
+      <div class="st-counter small">20.11.2026 08:47<!-- VAR: n.created_at|date:"d.m.Y H:i" --></div>
+    </div>
+    <div class="small">Цена: <strong>$29.99</strong><!-- VAR: n.price --> &middot; Цель: $29.99<!-- VAR: n.target_price --></div>
+    <div><!-- IF n.status == ... --><span class="st-badge st-badge-success">Отправлено</span><!-- VAR: n.get_status_display --></div>
+  </li>
+</ul>
+
+<nav class="mt-4" aria-label="Страницы уведомлений">
+  <ul class="pagination st-pagination justify-content-center">
+    <li class="page-item disabled"><span class="page-link" aria-label="Назад">&laquo;</span></li>
+    <li class="page-item active" aria-current="page"><span class="page-link">1</span></li>
+    <li class="page-item"><a class="page-link" href="notifications.html?page=2">2</a></li>
+    <li class="page-item"><a class="page-link" href="notifications.html?page=2" aria-label="Вперёд">&raquo;</a></li>
+  </ul>
+</nav>
+<!-- ELSE (empty state) -->
+<!--
+<div class="st-panel st-empty">
+  <i class="bi bi-bell-slash" aria-hidden="true"></i>
+  <p class="h5 text-light mt-3">Уведомлений пока нет</p>
+  <p>Мы напишем в Telegram, когда цена опустится ниже цели.</p>
+  <a class="btn st-btn-primary" href="catalog.html">Перейти в каталог</a>
+</div>
+-->
+<!-- ENDIF -->
+<!-- BLOCK content END -->
+</main>
+<!-- BASE: footer START -->
+<footer class="st-footer py-4 mt-5">
+  <div class="container st-container d-flex flex-column flex-md-row justify-content-between gap-2">
+    <span>Учебный проект. Данные Steam. Часть истории цен — демонстрационные данные.</span>
+    <span>&copy; 2026<!-- VAR: now "Y" --> Steam Tracker</span>
+  </div>
+</footer>
+<!-- BASE: footer END -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<!-- BLOCK scripts START -->
+<!-- BLOCK scripts END -->
+</body>
+</html>
