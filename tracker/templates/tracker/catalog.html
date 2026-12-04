@@ -5,6 +5,29 @@
 {% block content %}
 <h1 class="mb-4">Каталог скидок</h1>
 
+<form method="get" action="/" class="row g-3 mb-4">
+  <div class="col-md-4">
+    {{ form.q }}
+  </div>
+  <div class="col-md-3">
+    {{ form.genre }}
+  </div>
+  <div class="col-md-2 d-flex align-items-center">
+    <div class="form-check">
+      {{ form.only_discount }}
+      <label class="form-check-label" for="{{ form.only_discount.id_for_label }}">
+        Только со скидкой
+      </label>
+    </div>
+  </div>
+  <div class="col-md-2">
+    {{ form.sort }}
+  </div>
+  <div class="col-md-1">
+    <button type="submit" class="btn btn-primary w-100">Применить</button>
+  </div>
+</form>
+
 <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-4">
   {% for game in page_obj %}
     <div class="col">
@@ -30,7 +53,7 @@
       </div>
     </div>
   {% empty %}
-    <div class="col-12"><p class="text-muted">Каталог пуст.</p></div>
+    <div class="col-12"><p class="text-muted">Ничего не найдено.</p></div>
   {% endfor %}
 </div>
 
