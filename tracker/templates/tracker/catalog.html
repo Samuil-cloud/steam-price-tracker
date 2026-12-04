@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Каталог{% endblock %}
+
+{% block content %}
+<h1 class="mb-4">Каталог скидок</h1>
+
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-4">
+  {% for game in page_obj %}
+    <div class="col">
+      <div class="card h-100">
+        {% if game.header_image %}
+          <img src="{{ game.header_image }}" class="card-img-top" alt="{{ game.name }}">
+        {% else %}
+          <div class="card-img-top" style="height: 120px; background: #2a475e;"></div>
+        {% endif %}
+        <div class="card-body">
+          <h5 class="card-title">{{ game.name }}</h5>
+          {% if game.discount_percent > 0 %}
+            <span class="discount-badge">-{{ game.discount_percent }}%</span>
+          {% endif %}
+          <p class="card-text mt-2">
+            {% if game.initial_price and game.initial_price != game.final_price %}
+              <s class="text-muted">{{ game.initial_price_display }}</s>
+            {% endif %}
+            <strong>{{ game.final_price_display }}</strong>
+          </p>
+          <a href="/game/{{ game.appid }}/" class="btn btn-sm btn-outline-light">Подробнее</a>
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12"><p class="text-muted">Каталог пуст.</p></div>
+  {% endfor %}
+</div>
+
+{% if page_obj.has_other_pages %}
+  <nav class="mt-4">
+    <ul class="pagination justify-content-center">
+      {% if page_obj.has_previous %}
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Назад</a></li>
+      {% endif %}
+      {% for num in page_obj.paginator.page_range %}
+        <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+          <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+        </li>
+      {% endfor %}
+      {% if page_obj.has_next %}
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Вперёд</a></li>
+      {% endif %}
+    </ul>
+  </nav>
+{% endif %}
+{% endblock %}

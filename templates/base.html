@@ -1,0 +1,58 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Steam Tracker{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
+  <style>
+    :root {
+      --st-bg: #1b2838;      /* фон страницы */
+      --st-nav: #171a21;     /* navbar */
+      --st-card: #16202d;    /* карточки */
+      --st-text: #c7d5e0;    /* основной текст */
+      --st-accent: #66c0f4;  /* ссылки и кнопки */
+      --st-green: #beee11;   /* текст скидки */
+    }
+    body { background: var(--st-bg); color: var(--st-text); font-family: system-ui, sans-serif; }
+    .navbar { background: var(--st-nav) !important; }
+    .card { background: var(--st-card); border: 1px solid #3d5a72; }
+    .card:hover { border-color: var(--st-accent); }
+    .discount-badge { background: #4c6b22; color: var(--st-green); font-weight: bold; padding: 4px 8px; border-radius: 4px; }
+    a { color: var(--st-accent); }
+    .btn-outline-light:hover { color: #1b2838; }
+    .pagination .page-link { background: var(--st-card); color: var(--st-text); border-color: #3d5a72; }
+    .pagination .page-item.active .page-link { background: var(--st-accent); border-color: var(--st-accent); color: #1b2838; }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-dark">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="/">Steam Tracker</a>
+      <div class="navbar-nav ms-auto">
+        {% if user.is_authenticated %}
+          <span class="nav-link">{{ user.username }}</span>
+        {% else %}
+          <a class="nav-link" href="/accounts/login/">Вход</a>
+        {% endif %}
+      </div>
+    </div>
+  </nav>
+
+  <main class="container mt-4">
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert alert-info alert-dismissible fade show">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <script src="{% static 'vendor/bootstrap.bundle.min.js' %}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

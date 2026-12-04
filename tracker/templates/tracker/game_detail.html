@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+
+{% block title %}{{ game.name }}{% endblock %}
+
+{% block content %}
+<h1>{{ game.name }}</h1>
+<p class="text-muted">Карточка игры. График и форма избранного появятся на следующих шагах.</p>
+<a href="/" class="btn btn-outline-light">Назад в каталог</a>
+{% endblock %}
