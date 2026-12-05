@@ -5,3 +5,4 @@
    requests>=2.32,<3
    python-dotenv>=1.0,<2
    tzdata>=2024.1
+   python-telegram-bot>=21.0

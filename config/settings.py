@@ -162,9 +162,9 @@ STEAM_CC = os.getenv("STEAM_CC", "us")
 STEAM_LANG = os.getenv("STEAM_LANG", "ru")
 
 # Telegram-бот. Заполнится в .env перед шагом с ботом.
-BOT_TOKEN = os.getenv("BOT_TOKEN", "")
+TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 BOT_USERNAME = os.getenv("BOT_USERNAME", "")
-
 
 # django-apscheduler: ручной запуск джобы из админки разрешён до 60 секунд.
 APSCHEDULER_RUN_NOW_TIMEOUT = 60
+
