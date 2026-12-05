@@ -1,11 +1,11 @@
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.core.paginator import Paginator
+from django.db import IntegrityError
 from django.shortcuts import get_object_or_404, redirect, render
 
-from .forms import CatalogFilterForm, LoginForm, RegisterForm
-from .models import Game
-
+from .forms import CatalogFilterForm, LoginForm, RegisterForm, WatchItemForm
+from .models import Game, WatchItem
 
 def catalog(request):
     """Главная: каталог с фильтрами и пагинацией."""
@@ -27,15 +27,55 @@ def catalog(request):
     return render(request, "tracker/catalog.html", {"page_obj": page_obj, "form": form})
 
 
+
+
 def game_detail(request, appid):
-    """Карточка игры: мета + последние 90 снапшотов для графика."""
+    """Карточка игры + форма добавления в избранное."""
     game = get_object_or_404(Game, appid=appid)
-    # Берём последние 90 снапшотов, от старых к новым — так удобно рисовать график.
     snapshots = game.snapshots.order_by("captured_at")[:90]
+
+    # Проверяем, есть ли уже эта игра в избранном у пользователя.
+    already_watching = None
+    if request.user.is_authenticated:
+        already_watching = WatchItem.objects.filter(
+            user=request.user, game=game
+        ).first()
+
+    if request.method == "POST" and request.user.is_authenticated:
+        form = WatchItemForm(request.POST, game=game)
+        if form.is_valid():
+            try:
+                watch_item = form.save(commit=False)
+                watch_item.user = request.user
+                watch_item.game = game
+                watch_item.save()
+                messages.success(request, f"«{game.name}» добавлена в избранное.")
+                return redirect("game_detail", appid=game.appid)  # PRG
+            except IntegrityError:
+                # UniqueConstraint(user, game) сработал — дубликат.
+                messages.warning(request, "Эта игра уже в вашем избранном.")
+                return redirect("game_detail", appid=game.appid)
+    else:
+        form = WatchItemForm(game=game) if request.user.is_authenticated else None
+
     return render(request, "tracker/game_detail.html", {
         "game": game,
         "snapshots": snapshots,
+        "form": form,
+        "already_watching": already_watching,
     })
+
+
+def remove_from_watchlist(request, appid):
+    """Удалить игру из избранного (только POST)."""
+    if request.method != "POST":
+        return redirect("game_detail", appid=appid)
+    if not request.user.is_authenticated:
+        return redirect("login")
+    game = get_object_or_404(Game, appid=appid)
+    WatchItem.objects.filter(user=request.user, game=game).delete()
+    messages.info(request, f"«{game.name}» удалена из избранного.")
+    return redirect("game_detail", appid=game.appid)
 
 def register(request):
     """Регистрация: классика POST → is_valid → save → redirect."""

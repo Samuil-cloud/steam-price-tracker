@@ -1,6 +1,8 @@
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
+from .models import WatchItem
 
 
 class CatalogFilterForm(forms.Form):
@@ -53,3 +55,32 @@ class LoginForm(AuthenticationForm):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             field.widget.attrs["class"] = "form-control"
+
+
+
+class WatchItemForm(forms.ModelForm):
+    """F4: добавить игру в избранное с целевой ценой."""
+
+    class Meta:
+        model = WatchItem
+        fields = ("target_price",)  # user и game подставим во вью
+
+    def __init__(self, *args, **kwargs):
+        self.game = kwargs.pop("game", None)  # передаём игру из вью
+        super().__init__(*args, **kwargs)
+        self.fields["target_price"].widget.attrs.update({
+            "class": "form-control",
+            "placeholder": "Целевая цена в центах (например, 2999)",
+        })
+        # Подсказка: показываем текущую цену игры.
+        if self.game and self.game.final_price is not None:
+            self.fields["target_price"].help_text = (
+                f"Текущая цена: {self.game.final_price_display}. "
+                f"Уведомление придёт, когда цена упадёт до указанной."
+            )
+
+    def clean_target_price(self):
+        price = self.cleaned_data.get("target_price")
+        if price is not None and price <= 0:
+            raise ValidationError("Целевая цена должна быть больше нуля.")
+        return price
