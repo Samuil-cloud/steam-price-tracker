@@ -3,7 +3,73 @@
 {% block title %}{{ game.name }}{% endblock %}
 
 {% block content %}
-<h1>{{ game.name }}</h1>
-<p class="text-muted">Карточка игры. График и форма избранного появятся на следующих шагах.</p>
-<a href="/" class="btn btn-outline-light">Назад в каталог</a>
+<div class="row g-4">
+  <!-- Левая колонка: обложка -->
+  <div class="col-md-4">
+    {% if game.header_image %}
+      <img src="{{ game.header_image }}" class="img-fluid rounded" alt="{{ game.name }}">
+    {% else %}
+      <div class="rounded" style="height: 350px; background: #2a475e;"></div>
+    {% endif %}
+  </div>
+
+  <!-- Правая колонка: мета -->
+  <div class="col-md-8">
+    <h1 class="h2 mb-2">{{ game.name }}</h1>
+
+    {% if game.genres %}
+      <p class="text-muted mb-2">{{ game.genres }}</p>
+    {% endif %}
+
+    <!-- Цена и скидка -->
+    <div class="d-flex align-items-center gap-3 mb-3">
+      {% if game.discount_percent > 0 %}
+        <span class="discount-badge fs-5">-{{ game.discount_percent }}%</span>
+      {% endif %}
+      <div>
+        {% if game.initial_price and game.initial_price != game.final_price %}
+          <s class="text-muted me-2">{{ game.initial_price_display }}</s>
+        {% endif %}
+        <span class="fs-4 fw-bold">{{ game.final_price_display }}</span>
+      </div>
+    </div>
+
+    {% if not game.is_available %}
+      <div class="alert alert-warning">Игра временно недоступна в магазине Steam.</div>
+    {% endif %}
+
+    <!-- Описание -->
+    {% if game.short_description %}
+      <p class="mb-3">{{ game.short_description }}</p>
+    {% endif %}
+
+    <!-- Кнопки -->
+    <div class="d-flex gap-2 mb-4">
+      <a href="https://store.steampowered.com/app/{{ game.appid }}/" target="_blank"
+         rel="noopener" class="btn btn-primary">
+        Открыть в Steam
+      </a>
+      {% if user.is_authenticated %}
+        <button class="btn btn-outline-light" disabled title="Добавим на следующем шаге">
+          ♡ В избранное
+        </button>
+      {% else %}
+        <a href="{% url 'login' %}" class="btn btn-outline-light">Войти, чтобы добавить в избранное</a>
+      {% endif %}
+    </div>
+
+    <!-- Место под график -->
+    <div class="card p-3">
+      <h5 class="mb-3">История цен</h5>
+      {% if snapshots %}
+        <p class="text-muted small mb-0">
+          Записей в истории: {{ snapshots|length }}.
+          График появится на следующем шаге.
+        </p>
+      {% else %}
+        <p class="text-muted small mb-0">История цен пока пуста. Запустите парсер, чтобы собрать данные.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
 {% endblock %}

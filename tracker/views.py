@@ -28,10 +28,14 @@ def catalog(request):
 
 
 def game_detail(request, appid):
-    """Карточка игры. Пока заглушка, наполним на T9."""
+    """Карточка игры: мета + последние 90 снапшотов для графика."""
     game = get_object_or_404(Game, appid=appid)
-    return render(request, "tracker/game_detail.html", {"game": game})
-
+    # Берём последние 90 снапшотов, от старых к новым — так удобно рисовать график.
+    snapshots = game.snapshots.order_by("captured_at")[:90]
+    return render(request, "tracker/game_detail.html", {
+        "game": game,
+        "snapshots": snapshots,
+    })
 
 def register(request):
     """Регистрация: классика POST → is_valid → save → redirect."""
