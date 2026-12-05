@@ -1,6 +1,6 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-bs-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,28 +8,77 @@
   <link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
   <style>
     :root {
-      --st-bg: #1b2838;      /* фон страницы */
-      --st-nav: #171a21;     /* navbar */
-      --st-card: #16202d;    /* карточки */
-      --st-text: #c7d5e0;    /* основной текст */
-      --st-accent: #66c0f4;  /* ссылки и кнопки */
-      --st-green: #beee11;   /* текст скидки */
+      --st-bg: #1b2838;        /* фон страницы */
+      --st-bg2: #16202d;       /* поверхность */
+      --st-nav: #171a21;       /* navbar */
+      --st-card: #16202d;      /* карточки */
+      --st-card2: #1f2f42;     /* верх карточки */
+      --st-border: #3d5a72;    /* рамки */
+      --st-text: #c7d5e0;      /* основной текст */
+      --st-muted: #8f98a0;     /* вторичный текст */
+      --st-accent: #66c0f4;    /* ссылки и кнопки */
+      --st-accent2: #417a9b;   /* второй тон кнопки */
+      --st-green: #beee11;     /* текст скидки */
+      --st-green-bg: #4c6b22;  /* фон бейджа скидки */
     }
-    body { background: var(--st-bg); color: var(--st-text); font-family: system-ui, sans-serif; }
-    .navbar { background: var(--st-nav) !important; }
-    .card { background: var(--st-card); border: 1px solid #3d5a72; }
-    .card:hover { border-color: var(--st-accent); }
-    .discount-badge { background: #4c6b22; color: var(--st-green); font-weight: bold; padding: 4px 8px; border-radius: 4px; }
+    html { scrollbar-color: var(--st-border) var(--st-bg2); }
+    body {
+      background: linear-gradient(180deg, #1b2838 0%, #17222f 60%, #141c26 100%);
+      color: var(--st-text);
+      font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+      min-height: 100vh;
+    }
+    ::-webkit-scrollbar { width: 10px; }
+    ::-webkit-scrollbar-track { background: var(--st-bg2); }
+    ::-webkit-scrollbar-thumb { background: var(--st-border); border-radius: 5px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--st-accent2); }
+    .st-nav {
+      background: rgba(23, 26, 33, .94);
+      backdrop-filter: blur(6px);
+      border-bottom: 1px solid #2a3f55;
+    }
+    .navbar-brand { color: var(--st-accent) !important; font-weight: 700; letter-spacing: .3px; }
+    .card {
+      background: linear-gradient(180deg, var(--st-card2), var(--st-card));
+      border: 1px solid var(--st-border);
+      border-radius: 6px;
+      transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+    }
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: var(--st-accent);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .45);
+    }
+    .card-title { color: var(--st-text); font-size: 1rem; }
+    .card s { color: var(--st-muted); }
+    .discount-badge {
+      background: var(--st-green-bg); color: var(--st-green);
+      font-weight: 700; padding: 4px 8px; border-radius: 4px;
+    }
+    .btn-primary {
+      background: linear-gradient(90deg, var(--st-accent), var(--st-accent2));
+      border: none; color: #0e141b; font-weight: 600;
+    }
+    .btn-primary:hover { background: linear-gradient(90deg, #7fd0ff, #4b8ab0); color: #0e141b; }
     a { color: var(--st-accent); }
-    .btn-outline-light:hover { color: #1b2838; }
-    .pagination .page-link { background: var(--st-card); color: var(--st-text); border-color: #3d5a72; }
-    .pagination .page-item.active .page-link { background: var(--st-accent); border-color: var(--st-accent); color: #1b2838; }
+    .form-control, .form-select {
+      background: var(--st-card); border-color: var(--st-border); color: var(--st-text);
+    }
+    .form-control:focus, .form-select:focus {
+      background: var(--st-card); color: var(--st-text);
+      border-color: var(--st-accent); box-shadow: 0 0 0 .2rem rgba(102, 192, 244, .25);
+    }
+    .pagination .page-link { background: var(--st-card); color: var(--st-text); border-color: var(--st-border); }
+    .pagination .page-item.active .page-link { background: var(--st-accent); border-color: var(--st-accent); color: #0e141b; }
+    .alert-info { background: #1f3a4d; border-color: var(--st-accent2); color: var(--st-text); }
+    .st-footer { color: var(--st-muted); font-size: .85rem; border-top: 1px solid #2a3f55; }
+    :focus-visible { outline: 2px solid var(--st-accent); outline-offset: 2px; }
   </style>
 </head>
 <body>
-  <nav class="navbar navbar-expand-lg navbar-dark">
+  <nav class="navbar navbar-expand-lg sticky-top st-nav">
     <div class="container">
-      <a class="navbar-brand fw-bold" href="/">Steam Tracker</a>
+      <a class="navbar-brand" href="/">Steam Tracker</a>
       <div class="navbar-nav ms-auto">
         {% if user.is_authenticated %}
           <span class="nav-link">{{ user.username }}</span>
@@ -40,7 +89,7 @@
     </div>
   </nav>
 
-  <main class="container mt-4">
+  <main class="container py-4">
     {% if messages %}
       {% for message in messages %}
         <div class="alert alert-info alert-dismissible fade show">
@@ -51,6 +100,10 @@
     {% endif %}
     {% block content %}{% endblock %}
   </main>
+
+  <footer class="st-footer container py-3 mt-4">
+    Учебный проект. Данные Steam. Часть истории цен — демонстрационные данные.
+  </footer>
 
   <script src="{% static 'vendor/bootstrap.bundle.min.js' %}"></script>
   {% block scripts %}{% endblock %}
