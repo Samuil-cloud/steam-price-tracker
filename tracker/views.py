@@ -110,3 +110,22 @@ def logout_view(request):
         logout(request)
         messages.info(request, "Вы вышли из аккаунта")
     return redirect("catalog")
+
+def my_watchlist(request):
+    """Страница пользователя: все его отслеживаемые игры."""
+    if not request.user.is_authenticated:
+        return redirect("login")
+    items = (
+        WatchItem.objects.filter(user=request.user)
+        .select_related("game")
+        .order_by("-id")
+    )
+    return render(request, "tracker/my_watchlist.html", {"items": items})
+
+
+def profile(request):
+    """Профиль: статус привязки Telegram и токен для deep-link."""
+    if not request.user.is_authenticated:
+        return redirect("login")
+    prof = request.user.profile
+    return render(request, "tracker/profile.html", {"profile": prof})

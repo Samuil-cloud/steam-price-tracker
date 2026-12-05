@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Моё избранное{% endblock %}
+{% block content %}
+<h1 class="mb-4">Моё избранное</h1>
+
+{% for item in items %}
+  <div class="card mb-3">
+    <div class="card-body d-flex align-items-center gap-3 flex-wrap">
+      {% if item.game.header_image %}
+        <img src="{{ item.game.header_image }}" style="width: 184px; border-radius: 4px;" alt="">
+      {% endif %}
+      <div class="flex-grow-1">
+        <h5 class="mb-1"><a href="{% url 'game_detail' item.game.appid %}">{{ item.game.name }}</a></h5>
+        <div class="d-flex gap-3 align-items-center">
+          <span>
+            Сейчас: <strong>{{ item.game.final_price_display }}</strong>
+            {% if item.game.discount_percent > 0 %}
+              <span class="discount-badge ms-1">-{{ item.game.discount_percent }}%</span>
+            {% endif %}
+          </span>
+          <span class="text-muted">Цель: {{ item.target_price_display }}</span>
+          {% if item.game.final_price is not None and item.game.final_price <= item.target_price %}
+            <span class="badge bg-success">Цель достигнута</span>
+          {% else %}
+            <span class="badge bg-secondary">Ждём снижения</span>
+          {% endif %}
+        </div>
+      </div>
+      <form method="post" action="{% url 'remove_from_watchlist' item.game.appid %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-danger btn-sm">Удалить</button>
+      </form>
+    </div>
+  </div>
+{% empty %}
+  <p class="text-muted">
+    Пока пусто. Зайди в <a href="{% url 'catalog' %}">каталог</a>
+    и добавь игру с целевой ценой.
+  </p>
+{% endfor %}
+{% endblock %}

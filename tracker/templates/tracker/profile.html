@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Профиль{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card p-4">
+      <h1 class="h3 mb-3">Профиль: {{ user.username }}</h1>
+
+      {% if profile.telegram_chat_id %}
+        <div class="alert alert-success">
+          Telegram привязан: chat_id {{ profile.telegram_chat_id }}.
+          Уведомления будут приходить в бота.
+        </div>
+      {% else %}
+        <div class="alert alert-warning">
+          Telegram не привязан. Привязка появится после настройки бота (следующий шаг).
+        </div>
+      {% endif %}
+
+      <h5 class="mt-4">Токен привязки</h5>
+      <p class="text-muted small mb-2">
+        По этой ссылке бот поймёт, какой аккаунт привязать к твоему Telegram:
+      </p>
+      <code class="d-block p-2 rounded" style="background: var(--st-bg2); word-break: break-all;">
+        https://t.me/&lt;имя_бота&gt;?start={{ profile.link_token }}
+      </code>
+      <p class="text-muted small mt-3">
+        &lt;имя_бота&gt; подставим после регистрации бота в BotFather (шаг T12).
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}
