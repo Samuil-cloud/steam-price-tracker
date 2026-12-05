@@ -5,4 +5,7 @@ from . import views
 urlpatterns = [
     path("", views.catalog, name="catalog"),
     path("game/<int:appid>/", views.game_detail, name="game_detail"),
+    path("accounts/register/", views.register, name="register"),
+    path("accounts/login/", views.login_view, name="login"),
+    path("accounts/logout/", views.logout_view, name="logout"),
 ]
