@@ -5,6 +5,7 @@ from django.db import models
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.utils import timezone
+from django.contrib.auth.models import User
 
 
 def money(cents):
@@ -140,6 +141,7 @@ class Profile(models.Model):
     telegram_username = models.CharField("Telegram username", max_length=64, blank=True)
     link_token = models.CharField("Токен привязки", max_length=32, unique=True, blank=True)
     linked_at = models.DateTimeField("Привязан", null=True, blank=True)
+    avatar = models.ImageField("Аватар", upload_to="avatars/", blank=True, null=True)
 
     class Meta:
         verbose_name = "Профиль"
@@ -159,3 +161,23 @@ def create_profile(sender, instance, created, **kwargs):
     """Создали пользователя — сразу создали ему профиль."""
     if created:
         Profile.objects.create(user=instance)
+
+
+class Comment(models.Model):
+    """Комментарий пользователя к игре."""
+    game = models.ForeignKey(
+        Game, on_delete=models.CASCADE, related_name="comments", verbose_name="Игра"
+    )
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="comments", verbose_name="Автор"
+    )
+    text = models.TextField("Текст", max_length=1000)
+    created_at = models.DateTimeField("Создан", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Комментарий"
+        verbose_name_plural = "Комментарии"
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.user.username} → {self.game.name}"

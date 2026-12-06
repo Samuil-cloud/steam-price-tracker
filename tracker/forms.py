@@ -2,7 +2,7 @@ from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
-from .models import Game, WatchItem
+from .models import Comment, Game, Profile, WatchItem
 
 
 class CatalogFilterForm(forms.Form):
@@ -105,3 +105,29 @@ def collect_genres():
             if part:
                 genres.add(part)
     return sorted(genres)
+
+class AvatarForm(forms.ModelForm):
+    class Meta:
+        model = Profile
+        fields = ["avatar"]
+        widgets = {
+            "avatar": forms.ClearableFileInput(attrs={"class": "form-control"}),
+        }
+
+class CommentForm(forms.ModelForm):
+    class Meta:
+        model = Comment
+        fields = ["text"]
+        widgets = {
+            "text": forms.Textarea(attrs={
+                "class": "form-control",
+                "rows": 3,
+                "placeholder": "Поделись мнением об игре…",
+            })
+        }
+
+    def clean_text(self):
+        text = self.cleaned_data["text"].strip()
+        if len(text) < 3:
+            raise ValidationError("Комментарий слишком короткий.")
+        return text

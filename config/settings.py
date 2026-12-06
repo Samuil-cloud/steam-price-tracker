@@ -168,3 +168,7 @@ BOT_USERNAME = os.getenv("BOT_USERNAME", "")
 # django-apscheduler: ручной запуск джобы из админки разрешён до 60 секунд.
 APSCHEDULER_RUN_NOW_TIMEOUT = 60
 
+# Загруженные пользователем файлы (аватарки).
+MEDIA_URL = "media/"
+MEDIA_ROOT = BASE_DIR / "media"
+

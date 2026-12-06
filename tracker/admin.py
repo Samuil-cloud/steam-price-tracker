@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Game, Notification, PriceSnapshot, Profile, WatchItem
+from .models import Comment,Game, Notification, PriceSnapshot, Profile, WatchItem
 
 
 @admin.register(Game)
@@ -36,3 +36,9 @@ class NotificationAdmin(admin.ModelAdmin):
 class ProfileAdmin(admin.ModelAdmin):
     list_display = ("user", "telegram_username", "telegram_chat_id", "link_token", "linked_at")
     search_fields = ("user__username", "telegram_username")
+
+@admin.register(Comment)
+class CommentAdmin(admin.ModelAdmin):
+    list_display = ("game", "user", "created_at")
+    list_filter = ("game",)
+    search_fields = ("text", "user__username")

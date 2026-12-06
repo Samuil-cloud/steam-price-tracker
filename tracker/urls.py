@@ -2,6 +2,9 @@ from django.urls import path
 
 from . import views
 
+from django.conf import settings
+from django.conf.urls.static import static
+
 urlpatterns = [
     path("", views.catalog, name="catalog"),
     path("game/<int:appid>/", views.game_detail, name="game_detail"),
@@ -12,4 +15,8 @@ urlpatterns = [
     path("accounts/register/", views.register, name="register"),
     path("accounts/login/", views.login_view, name="login"),
     path("accounts/logout/", views.logout_view, name="logout"),
+    path("game/<int:appid>/comment/", views.add_comment, name="add_comment"),
 ]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

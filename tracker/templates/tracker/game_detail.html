@@ -245,4 +245,32 @@
     </div>
   </div>
 </div>
+  <!-- Обсуждение игры -->
+  <div class="card p-3 mt-4">
+    <h5 class="mb-3">Обсуждение ({{ comments|length }})</h5>
+
+    {% if user.is_authenticated %}
+      <form method="post" action="{% url 'add_comment' game.appid %}" class="mb-4">
+        {% csrf_token %}
+        {{ comment_form.text }}
+        <button type="submit" class="btn btn-sm btn-primary mt-2">Отправить</button>
+      </form>
+    {% else %}
+      <p class="text-muted small">
+        <a href="{% url 'login' %}?next={{ request.path }}">Войди</a>, чтобы оставить комментарий.
+      </p>
+    {% endif %}
+
+    {% for c in comments %}
+      <div class="border-top pt-3 mb-3" style="border-color: #2a3f55 !important;">
+        <div class="d-flex justify-content-between">
+          <strong style="color: #66c0f4;">{{ c.user.username }}</strong>
+          <span class="text-muted small">{{ c.created_at|date:"d.m.Y H:i" }}</span>
+        </div>
+        <p class="mb-0 mt-1" style="white-space: pre-line;">{{ c.text }}</p>
+      </div>
+    {% empty %}
+      <p class="text-muted small mb-0">Комментариев пока нет — будь первым.</p>
+    {% endfor %}
+  </div>
 {% endblock %}
