@@ -5,8 +5,9 @@ from django.db import IntegrityError
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import CatalogFilterForm, LoginForm, RegisterForm, WatchItemForm
-from .models import Game, WatchItem
+from .models import Game, Notification, WatchItem
 from django.utils import timezone
+from django.conf import settings
 
 def catalog(request):
     """Главная: каталог с фильтрами и пагинацией."""
@@ -25,6 +26,8 @@ def catalog(request):
 
     paginator = Paginator(games, 12)
     page_obj = paginator.get_page(request.GET.get("page"))
+    # Запоминаем, где пользователь остановился: страница + все фильтры.
+    request.session["last_catalog_url"] = request.get_full_path()
     return render(request, "tracker/catalog.html", {"page_obj": page_obj, "form": form})
 
 
@@ -78,6 +81,8 @@ def game_detail(request, appid):
             "count": len(points),
         }
 
+    back_url = request.session.get("last_catalog_url", "/")
+
     return render(request, "tracker/game_detail.html", {
         "game": game,
         "snapshots": snapshots,
@@ -85,6 +90,7 @@ def game_detail(request, appid):
         "already_watching": already_watching,
         "chart_payload": chart_payload,
         "price_stats": price_stats,
+        "back_url": back_url,
     })
 
 def remove_from_watchlist(request, appid):
@@ -149,4 +155,26 @@ def profile(request):
     if not request.user.is_authenticated:
         return redirect("login")
     prof = request.user.profile
-    return render(request, "tracker/profile.html", {"profile": prof})
+    return render(request, "tracker/profile.html", {
+        "profile": prof,
+        "bot_username": settings.BOT_USERNAME,
+    })
+
+def my_notifications(request):
+    """История уведомлений пользователя: что создано и что отправлено в Telegram."""
+    if not request.user.is_authenticated:
+        return redirect("login")
+    notifications = (
+        Notification.objects.filter(user=request.user)
+        .select_related("game")
+        .order_by("-created_at")
+    )
+    stats = {
+        "total": notifications.count(),
+        "sent": notifications.filter(status="sent").count(),
+        "pending": notifications.filter(status="pending").count(),
+    }
+    return render(request, "tracker/notifications.html", {
+        "notifications": notifications,
+        "stats": stats,
+    })

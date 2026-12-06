@@ -3,6 +3,7 @@
 {% block title %}{{ game.name }}{% endblock %}
 
 {% block content %}
+<a href="{{ back_url }}" class="btn btn-sm btn-outline-light mb-3">← Вернуться к каталогу</a>
 <div class="row g-4">
     <!-- Левая колонка: обложка с запасным вариантом -->
   <div class="col-md-4">
@@ -41,7 +42,7 @@
     </div>
 
     {% if not game.is_available %}
-      <div class="alert alert-warning">Игра временно недоступна в магазине Steam.</div>
+      <div class="alert alert-warning">Steam не вернул цену для этой игры: возможно, она снята с продажи или недоступна в регионе. Страница игры в Steam при этом открывается отдельно.</div>
     {% endif %}
 
     <!-- Описание -->
@@ -67,7 +68,8 @@
           </form>
         {% else %}
           <!-- Форма добавления в избранное -->
-          <form method="post" class="d-inline-block mt-2">
+          {% if game.is_available %}
+        <form method="post" class="d-inline-block mt-2">
             {% csrf_token %}
             <div class="input-group" style="max-width: 400px;">
               {{ form.target_price }}
@@ -80,12 +82,24 @@
               <div class="text-danger small">{{ error }}</div>
             {% endfor %}
           </form>
+      {% else %}
+        <p class="text-muted small mb-0">
+          Игра сейчас не продаётся в Steam — целевую цену ставить нечего.
+          Добавь её в избранное позже, когда она вернётся в продажу.
+        </p>
+      {% endif %}
         {% endif %}
       {% else %}
         <a href="{% url 'login' %}" class="btn btn-outline-light">Войти, чтобы добавить в избранное</a>
       {% endif %}
     </div>
-
+    {% if game.required_age %}
+      <div class="alert mb-3" style="background: rgba(143, 43, 43, 0.25); border: 1px solid #8f2b2b; color: #e8c7c7;">
+        <strong>{{ game.required_age }}+</strong> — в Steam эта игра с проверкой возраста:
+        магазин попросит подтвердить дату рождения, после чего страница и покупка
+        работают как обычно.
+      </div>
+    {% endif %}
     <!-- История цен: статистика + график -->
     <div class="card p-3">
       <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
@@ -114,10 +128,15 @@
           {% if already_watching %}Пунктир — твоя целевая цена.{% endif %}
           Наведи курсор на график, чтобы увидеть цену и скидку за день.
         </p>
-            {% else %}
+                  {% else %}
         {% if game.final_price == 0 %}
           <p class="text-muted small mb-0">
             Эта игра бесплатная — история цен для неё не ведётся.
+          </p>
+        {% elif not game.is_available %}
+          <p class="text-muted small mb-0">
+            Игра сейчас не продаётся в магазине Steam — история цен для неё не ведётся.
+            Если игра вернётся в продажу, график начнёт собираться автоматически.
           </p>
         {% else %}
           <p class="text-muted small mb-0">

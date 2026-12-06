@@ -14,8 +14,8 @@
   </div>
   <div class="col-md-2 d-flex align-items-center">
     <div class="form-check">
-      {{ form.only_discount }}
-      <label class="form-check-label" for="{{ form.only_discount.id_for_label }}">
+      <label class="form-check-label d-flex align-items-center gap-2">
+        {{ form.only_discount }}
         Только со скидкой
       </label>
     </div>
@@ -62,15 +62,15 @@
   <nav class="mt-4">
     <ul class="pagination justify-content-center">
       {% if page_obj.has_previous %}
-        <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Назад</a></li>
+        <li class="page-item"><a class="page-link" href="{% querystring page=page_obj.previous_page_number %}">Назад</a></li>
       {% endif %}
       {% for num in page_obj.paginator.page_range %}
         <li class="page-item {% if page_obj.number == num %}active{% endif %}">
-          <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+          <a class="page-link" href="{% querystring page=num %}">{{ num }}</a>
         </li>
       {% endfor %}
       {% if page_obj.has_next %}
-        <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Вперёд</a></li>
+        <li class="page-item"><a class="page-link" href="{% querystring page=page_obj.next_page_number %}">Вперёд</a></li>
       {% endif %}
     </ul>
   </nav>

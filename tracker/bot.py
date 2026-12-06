@@ -38,6 +38,23 @@ def _get_watchlist(chat_id: str):
 # --- Async-хендлеры Telegram ---
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Команда /start: приветствие. Если пришли по ссылке с токеном — сразу привязываем."""
+    if context.args:
+        token = context.args[0]
+        chat_id = str(update.effective_chat.id)
+        username = update.effective_user.username or ""
+        result_username = await sync_to_async(_link_profile)(token, chat_id, username)
+        if result_username:
+            await update.message.reply_text(
+                f"✅ Telegram привязан к аккаунту {result_username}!\n"
+                f"Уведомления о снижении цен будут приходить сюда."
+            )
+        else:
+            await update.message.reply_text(
+                "❌ Ссылка устарела или токен неверный. Возьми новую в профиле на сайте."
+            )
+        return
+
     await update.message.reply_text(
         "Привет! Я бот Steam Tracker.\n\n"
         "Чтобы привязать Telegram к аккаунту, используй команду:\n"

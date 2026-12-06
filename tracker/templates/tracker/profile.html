@@ -21,11 +21,14 @@
       <p class="text-muted small mb-2">
         По этой ссылке бот поймёт, какой аккаунт привязать к твоему Telegram:
       </p>
-      <code class="d-block p-2 rounded" style="background: var(--st-bg2); word-break: break-all;">
-        https://t.me/&lt;имя_бота&gt;?start={{ profile.link_token }}
-      </code>
+            <a class="d-block p-2 rounded text-decoration-none"
+         style="background: var(--st-bg2); word-break: break-all; color: #66c0f4;"
+         href="https://t.me/{{ bot_username }}?start={{ profile.link_token }}"
+         target="_blank" rel="noopener">
+        https://t.me/{{ bot_username }}?start={{ profile.link_token }}
+      </a>
       <p class="text-muted small mt-3">
-        &lt;имя_бота&gt; подставим после регистрации бота в BotFather (шаг T12).
+        Нажми на ссылку, затем «Запустить» в Telegram — аккаунт привяжется автоматически.
       </p>
     </div>
   </div>

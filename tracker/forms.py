@@ -2,7 +2,7 @@ from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
-from .models import WatchItem
+from .models import Game, WatchItem
 
 
 class CatalogFilterForm(forms.Form):
@@ -30,6 +30,11 @@ class CatalogFilterForm(forms.Form):
         widget=forms.Select(attrs={"class": "form-select"}),
         initial="-discount_percent",
     )
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["genre"].choices = [("", "Все жанры")] + [
+            (g, g) for g in collect_genres()
+        ]
 
 
 class RegisterForm(UserCreationForm):
@@ -84,3 +89,19 @@ class WatchItemForm(forms.ModelForm):
         if price is not None and price <= 0:
             raise ValidationError("Целевая цена должна быть больше нуля.")
         return price
+
+
+def collect_genres():
+    """Собирает уникальные жанры: поле genres хранит строку 'Action, Adventure'."""
+    genres = set()
+    values = (
+        Game.objects.filter(is_active=True)
+        .exclude(genres="")
+        .values_list("genres", flat=True)
+    )
+    for value in values:
+        for part in value.split(","):
+            part = part.strip()
+            if part:
+                genres.add(part)
+    return sorted(genres)

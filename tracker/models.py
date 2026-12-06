@@ -24,6 +24,10 @@ class Game(models.Model):
     discount_percent = models.PositiveSmallIntegerField("Скидка, %", default=0)
     is_active = models.BooleanField("В каталоге", default=True)
     is_available = models.BooleanField("В продаже", default=True)
+    required_age = models.PositiveSmallIntegerField(
+        default=0,
+        verbose_name="Возрастное ограничение (0 = без ограничения)",
+    )
     price_updated_at = models.DateTimeField("Цены обновлены", null=True, blank=True)
     meta_updated_at = models.DateTimeField("Метаданные обновлены", null=True, blank=True)
     created_at = models.DateTimeField("Добавлена", auto_now_add=True)

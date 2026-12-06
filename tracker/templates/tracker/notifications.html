@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Мои уведомления{% endblock %}
+{% block content %}
+<h1 class="mb-4">Мои уведомления</h1>
+
+<div class="d-flex gap-3 mb-4 flex-wrap">
+  <div class="card px-3 py-2">Всего: <strong style="color:#c7d5e0;">{{ stats.total }}</strong></div>
+  <div class="card px-3 py-2">Отправлено: <strong style="color:#8bc53f;">{{ stats.sent }}</strong></div>
+  <div class="card px-3 py-2">Ожидает: <strong style="color:#f0ad4e;">{{ stats.pending }}</strong></div>
+</div>
+
+{% for n in notifications %}
+  <div class="card mb-3">
+    <div class="card-body d-flex align-items-center gap-3 flex-wrap">
+      {% if n.game.header_image %}
+        <img src="{{ n.game.header_image }}" style="width: 120px; border-radius: 4px;" alt=""
+             onerror="this.onerror=null;this.src='/static/img/no-cover.svg';">
+      {% endif %}
+      <div class="flex-grow-1">
+        <div class="mb-1">
+          <a href="{% url 'game_detail' n.game.appid %}">{{ n.game.name }}</a>
+        </div>
+        <div class="small" style="color: #c7d5e0;">{{ n.text|safe|linebreaksbr }}</div>
+      </div>
+      <div class="text-end">
+        {% if n.status == "sent" %}
+          <span class="badge bg-success">Отправлено</span>
+        {% elif n.status == "pending" %}
+          <span class="badge bg-warning text-dark">Ожидает</span>
+        {% else %}
+          <span class="badge bg-danger">Ошибка</span>
+        {% endif %}
+        <div class="small text-muted mt-1">{{ n.created_at|date:"d.m.Y H:i" }}</div>
+        {% if n.sent_at %}
+          <div class="small text-muted">отправлено {{ n.sent_at|date:"d.m.Y H:i" }}</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% empty %}
+  <p class="text-muted">
+    Уведомлений пока нет. Добавь игру в
+    <a href="{% url 'my_watchlist' %}">избранное</a> с целевой ценой —
+    когда цена упадёт, уведомление появится здесь и в Telegram.
+  </p>
+{% endfor %}
+{% endblock %}
