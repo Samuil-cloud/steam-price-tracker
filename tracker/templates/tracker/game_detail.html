@@ -4,13 +4,19 @@
 
 {% block content %}
 <div class="row g-4">
-  <!-- Левая колонка: обложка -->
+    <!-- Левая колонка: обложка с запасным вариантом -->
   <div class="col-md-4">
     {% if game.header_image %}
-      <img src="{{ game.header_image }}" class="img-fluid rounded" alt="{{ game.name }}">
-    {% else %}
-      <div class="rounded" style="height: 350px; background: #2a475e;"></div>
+      <img src="{{ game.header_image }}" class="img-fluid rounded" alt="{{ game.name }}"
+           onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='flex';">
     {% endif %}
+    <div class="rounded flex-column align-items-center justify-content-center text-center p-3"
+         style="height: 350px; background: linear-gradient(160deg, #1b2838 0%, #2a475e 100%);
+                {% if game.header_image %}display: none;{% else %}display: flex;{% endif %}">
+      <div style="font-size: 3rem; line-height: 1;">🎮</div>
+      <div class="mt-2" style="color: #c7d5e0;">{{ game.name }}</div>
+      <div class="small text-muted">обложка недоступна</div>
+    </div>
   </div>
 
   <!-- Правая колонка: мета -->
@@ -80,17 +86,143 @@
       {% endif %}
     </div>
 
-    <!-- Место под график -->
+    <!-- История цен: статистика + график -->
     <div class="card p-3">
-      <h5 class="mb-3">История цен</h5>
-      {% if snapshots %}
-        <p class="text-muted small mb-0">
-          Записей в истории: {{ snapshots|length }}.
-          График появится на следующем шаге.
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <h5 class="mb-0">История цен</h5>
+        {% if price_stats %}
+          <div class="d-flex gap-3 small flex-wrap">
+            <span class="text-muted">Мин: <strong style="color:#8bc53f;">{{ price_stats.min }}</strong></span>
+            <span class="text-muted">Макс: <strong style="color:#c7d5e0;">{{ price_stats.max }}</strong></span>
+            <span class="text-muted">Средняя: <strong style="color:#66c0f4;">{{ price_stats.avg }}</strong></span>
+            <span class="text-muted">Точек: {{ price_stats.count }}</span>
+          </div>
+        {% endif %}
+      </div>
+
+      {% if chart_payload %}
+        {{ chart_payload|json_script:"price-chart-data" }}
+        <div style="position: relative; height: 280px;">
+          <canvas id="priceChart"></canvas>
+        </div>
+        <p id="priceChartFallback" hidden class="text-muted small mb-0">
+          График не загрузился (CDN недоступен).
+          Мин: {{ price_stats.min }} · Макс: {{ price_stats.max }} · Средняя: {{ price_stats.avg }}
         </p>
-      {% else %}
-        <p class="text-muted small mb-0">История цен пока пуста. Запустите парсер, чтобы собрать данные.</p>
+        <p class="text-muted small mt-2 mb-0">
+          Зелёные точки — дни со скидкой.
+          {% if already_watching %}Пунктир — твоя целевая цена.{% endif %}
+          Наведи курсор на график, чтобы увидеть цену и скидку за день.
+        </p>
+            {% else %}
+        {% if game.final_price == 0 %}
+          <p class="text-muted small mb-0">
+            Эта игра бесплатная — история цен для неё не ведётся.
+          </p>
+        {% else %}
+          <p class="text-muted small mb-0">
+            История цен для этой игры только начала собираться.
+            График появится после нескольких обновлений цены.
+          </p>
+        {% endif %}
       {% endif %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+    (function () {
+      const dataEl = document.getElementById("price-chart-data");
+      const canvas = document.getElementById("priceChart");
+      if (!dataEl || !canvas) return;
+
+      // CDN не загрузился — показываем текстовую статистику вместо пустого места.
+      if (!window.Chart) {
+        document.getElementById("priceChartFallback").hidden = false;
+        return;
+      }
+
+      const data = JSON.parse(dataEl.textContent);
+      const ctx = canvas.getContext("2d");
+
+      // Градиентная заливка под линией: от полупрозрачного синего к нулю.
+      const gradient = ctx.createLinearGradient(0, 0, 0, 280);
+      gradient.addColorStop(0, "rgba(102, 192, 244, 0.35)");
+      gradient.addColorStop(1, "rgba(102, 192, 244, 0)");
+
+      // Точки со скидкой — зелёные и крупнее, обычные — синие.
+      const pointColors = data.discounts.map(d => d > 0 ? "#8bc53f" : "#66c0f4");
+      const pointRadii  = data.discounts.map(d => d > 0 ? 4 : 2);
+
+      const datasets = [{
+        label: "Цена, $",
+        data: data.prices,
+        borderColor: "#66c0f4",
+        backgroundColor: gradient,
+        fill: true,
+        tension: 0.25,
+        borderWidth: 2,
+        pointBackgroundColor: pointColors,
+        pointBorderColor: pointColors,
+        pointRadius: pointRadii,
+        pointHoverRadius: 6,
+      }];
+
+      // Линия целевой цены — только если игра в избранном.
+      if (data.target !== null) {
+        datasets.push({
+          label: "Моя цель",
+          data: data.labels.map(() => data.target),
+          borderColor: "#f0ad4e",
+          borderDash: [6, 6],
+          borderWidth: 1.5,
+          pointRadius: 0,
+          fill: false,
+        });
+      }
+
+      new Chart(ctx, {
+        type: "line",
+        data: { labels: data.labels, datasets: datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { labels: { color: "#c7d5e0", boxWidth: 18 } },
+            tooltip: {
+              backgroundColor: "#1b2838",
+              borderColor: "#2a3f55",
+              borderWidth: 1,
+              titleColor: "#c7d5e0",
+              bodyColor: "#ffffff",
+              callbacks: {
+                label: function (item) {
+                  if (item.datasetIndex === 1) {
+                    return " Моя цель: $" + item.parsed.y.toFixed(2);
+                  }
+                  const d = data.discounts[item.dataIndex];
+                  let line = " Цена: $" + item.parsed.y.toFixed(2);
+                  if (d > 0) line += "  (скидка −" + d + "%)";
+                  return line;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: "#8f98a0", maxTicksLimit: 10 },
+              grid: { color: "rgba(42, 63, 85, 0.5)" },
+            },
+            y: {
+              beginAtZero: true,
+              ticks: { color: "#8f98a0", callback: v => "$" + v },
+              grid: { color: "rgba(42, 63, 85, 0.5)" },
+            }
+          }
+        }
+      });
+    })();
+    </script>
     </div>
   </div>
 </div>

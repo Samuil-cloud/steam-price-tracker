@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import CatalogFilterForm, LoginForm, RegisterForm, WatchItemForm
 from .models import Game, WatchItem
+from django.utils import timezone
 
 def catalog(request):
     """Главная: каталог с фильтрами и пагинацией."""
@@ -30,11 +31,10 @@ def catalog(request):
 
 
 def game_detail(request, appid):
-    """Карточка игры + форма добавления в избранное."""
+    """Карточка игры + форма избранного + данные для графика цен."""
     game = get_object_or_404(Game, appid=appid)
-    snapshots = game.snapshots.order_by("captured_at")[:90]
+    snapshots = list(game.snapshots.order_by("captured_at")[:120])
 
-    # Проверяем, есть ли уже эта игра в избранном у пользователя.
     already_watching = None
     if request.user.is_authenticated:
         already_watching = WatchItem.objects.filter(
@@ -50,21 +50,42 @@ def game_detail(request, appid):
                 watch_item.game = game
                 watch_item.save()
                 messages.success(request, f"«{game.name}» добавлена в избранное.")
-                return redirect("game_detail", appid=game.appid)  # PRG
+                return redirect("game_detail", appid=game.appid)
             except IntegrityError:
-                # UniqueConstraint(user, game) сработал — дубликат.
                 messages.warning(request, "Эта игра уже в вашем избранном.")
                 return redirect("game_detail", appid=game.appid)
     else:
         form = WatchItemForm(game=game) if request.user.is_authenticated else None
+
+    # --- Данные для графика ---
+    # Отбрасываем снапшоты без цены, чтобы дыры не ломали линию.
+    points = [s for s in snapshots if s.price is not None]
+    chart_payload = None
+    price_stats = None
+
+    if len(points) >= 2:
+        chart_payload = {
+            "labels": [timezone.localtime(s.captured_at).strftime("%d.%m") for s in points],
+            "prices": [round(s.price / 100, 2) for s in points],
+            "discounts": [s.discount_percent or 0 for s in points],
+            "target": round(already_watching.target_price / 100, 2) if already_watching else None,
+        }
+        values = [s.price for s in points]
+        price_stats = {
+            "min": f"${min(values) / 100:.2f}",
+            "max": f"${max(values) / 100:.2f}",
+            "avg": f"${sum(values) / len(values) / 100:.2f}",
+            "count": len(points),
+        }
 
     return render(request, "tracker/game_detail.html", {
         "game": game,
         "snapshots": snapshots,
         "form": form,
         "already_watching": already_watching,
+        "chart_payload": chart_payload,
+        "price_stats": price_stats,
     })
-
 
 def remove_from_watchlist(request, appid):
     """Удалить игру из избранного (только POST)."""
