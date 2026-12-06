@@ -104,3 +104,54 @@ def run_bot():
 
     logger.info("Бот запущен")
     application.run_polling(allowed_updates=Update.ALL_TYPES)
+
+
+def send_pending_notifications():
+    """Отправить все pending-уведомления через бота. Вызывается из джобы."""
+    from tracker.models import Notification
+
+    pending = list(
+        Notification.objects.filter(status="pending")
+        .select_related("user__profile")
+        .order_by("created_at")
+    )
+
+    if not pending:
+        logger.info("Нет pending-уведомлений")
+        return
+
+    token = settings.TELEGRAM_BOT_TOKEN
+    if not token:
+        logger.error("TELEGRAM_BOT_TOKEN не настроен")
+        return
+
+    # Синхронный клиент Telegram (не async, т.к. джоба синхронная).
+    import requests
+
+    for notif in pending:
+        profile = notif.user.profile
+        if not profile.telegram_chat_id:
+            logger.warning(f"У пользователя {notif.user.username} нет telegram_chat_id")
+            notif.status = "failed"
+            notif.save()
+            continue
+
+        url = f"https://api.telegram.org/bot{token}/sendMessage"
+        payload = {
+            "chat_id": profile.telegram_chat_id,
+            "text": notif.text,
+            "parse_mode": "HTML",
+        }
+
+        try:
+            resp = requests.post(url, json=payload, timeout=10)
+            resp.raise_for_status()
+            notif.status = "sent"
+            from django.utils import timezone
+            notif.sent_at = timezone.now()
+            notif.save()
+            logger.info(f"Уведомление {notif.id} отправлено пользователю {notif.user.username}")
+        except Exception as e:
+            logger.error(f"Ошибка отправки уведомления {notif.id}: {e}")
+            notif.status = "failed"
+            notif.save()
