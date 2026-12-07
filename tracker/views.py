@@ -241,7 +241,7 @@ def unlink_telegram(request):
         return redirect("login")
     if request.method == "POST":
         prof = request.user.profile
-        prof.telegram_chat_id = ""
+        prof.telegram_chat_id = None
         prof.telegram_username = ""
         prof.link_token = uuid4().hex
         prof.save(update_fields=["telegram_chat_id", "telegram_username", "link_token"])
