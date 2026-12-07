@@ -124,18 +124,34 @@ def fetch_meta(appid: int, cc: str = DEFAULT_CC, lang: str = DEFAULT_LANG) -> Op
 
     app_data = entry["data"]
     genres_list = [g["description"] for g in app_data.get("genres", [])]
+    categories_list = [c["description"] for c in app_data.get("categories", [])]
     price = app_data.get("price_overview")
+
+    # Собираем поддерживаемые платформы в строку (например: "Windows, Mac, Linux")
+    plat_dict = app_data.get("platforms", {})
+    plat_names = []
+    if plat_dict.get("windows"):
+        plat_names.append("Windows")
+    if plat_dict.get("mac"):
+        plat_names.append("macOS")
+    if plat_dict.get("linux"):
+        plat_names.append("Linux")
 
     return {
         "name": app_data.get("name", ""),
         "header_image": app_data.get("header_image", ""),
         "short_description": app_data.get("short_description", ""),
-        "genres": ", ".join(genres_list[:3]),  # максимум 3 жанра
+        "genres": ", ".join(genres_list[:3]),
+        "developers": ", ".join(app_data.get("developers", [])[:2]),
+        "publishers": ", ".join(app_data.get("publishers", [])[:2]),
+        "release_date": app_data.get("release_date", {}).get("date", ""),
+        "platforms": ", ".join(plat_names),
         "final_price": price["final"] if price else (0 if app_data.get("is_free") else None),
         "initial_price": price.get("initial", price["final"]) if price else (0 if app_data.get("is_free") else None),
         "discount_percent": price.get("discount_percent", 0) if price else 0,
         "currency": price.get("currency", "USD") if price else "USD",
         "is_available": bool(price) or app_data.get("is_free", False),
+        "categories": ", ".join(categories_list[:5]),
     }
 
 

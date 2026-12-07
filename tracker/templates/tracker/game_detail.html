@@ -18,6 +18,30 @@
       <div class="mt-2" style="color: #c7d5e0;">{{ game.name }}</div>
       <div class="small text-muted">обложка недоступна</div>
     </div>
+  <!-- Аналитика выгоды -->
+  {% if price_stats %}
+    <div class="p-3 rounded mt-3 small" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);">
+      <div class="fw-bold mb-2" style="color: #66c0f4;">Аналитика цены</div>
+      {% if price_stats.saving %}
+        <div class="mb-1">Экономия сейчас: <strong style="color: #8bc53f;">{{ price_stats.saving }}</strong></div>
+      {% endif %}
+      {% if price_stats.diff_percent > 0 %}
+        <div>На <strong style="color: #8bc53f;">{{ price_stats.diff_percent }}%</strong> дешевле средней цены</div>
+      {% elif price_stats.diff_percent < 0 %}
+        <div class="text-muted">Сейчас дороже средней цены</div>
+      {% else %}
+        <div class="text-muted">Цена на уровне средней</div>
+      {% endif %}
+    </div>
+  {% endif %}
+
+<!-- Особенности игры (как в Steam) -->
+{% if game.categories %}
+  <div class="p-3 rounded mt-3 small" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);">
+    <div class="fw-bold mb-2" style="color: #66c0f4;">Особенности</div>
+    <div style="color: #c7d5e0;">{{ game.categories }}</div>
+  </div>
+{% endif %}
   </div>
 
   <!-- Правая колонка: мета -->
@@ -49,6 +73,43 @@
     {% if game.short_description %}
       <p class="mb-3">{{ game.short_description }}</p>
     {% endif %}
+    {% if game.developers or game.publishers or game.release_date or game.platforms %}
+      <div class="row g-2 mb-3 small">
+        {% if game.developers %}
+          <div class="col-sm-6">
+            <div class="p-2 rounded" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);">
+              <span class="text-muted d-block">Разработчик</span>
+              <strong style="color: #66c0f4;">{{ game.developers }}</strong>
+            </div>
+          </div>
+        {% endif %}
+        {% if game.publishers %}
+          <div class="col-sm-6">
+            <div class="p-2 rounded" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);">
+              <span class="text-muted d-block">Издатель</span>
+              <strong style="color: #66c0f4;">{{ game.publishers }}</strong>
+            </div>
+          </div>
+        {% endif %}
+        {% if game.release_date %}
+          <div class="col-sm-6">
+            <div class="p-2 rounded" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);">
+              <span class="text-muted d-block">Дата выхода</span>
+              <strong style="color: #c7d5e0;">{{ game.release_date }}</strong>
+            </div>
+          </div>
+        {% endif %}
+        {% if game.platforms %}
+          <div class="col-sm-6">
+            <div class="p-2 rounded" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);">
+              <span class="text-muted d-block">Платформы</span>
+              <strong style="color: #c7d5e0;">{{ game.platforms }}</strong>
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
+
 
         <!-- Кнопки и форма избранного -->
     <div class="mb-4">
@@ -102,17 +163,23 @@
     {% endif %}
     <!-- История цен: статистика + график -->
     <div class="card p-3">
-      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+      <div class="d-flex align-items-center gap-2">
         <h5 class="mb-0">История цен</h5>
-        {% if price_stats %}
-          <div class="d-flex gap-3 small flex-wrap">
-            <span class="text-muted">Мин: <strong style="color:#8bc53f;">{{ price_stats.min }}</strong></span>
-            <span class="text-muted">Макс: <strong style="color:#c7d5e0;">{{ price_stats.max }}</strong></span>
-            <span class="text-muted">Средняя: <strong style="color:#66c0f4;">{{ price_stats.avg }}</strong></span>
-            <span class="text-muted">Точек: {{ price_stats.count }}</span>
-          </div>
+        {% if price_stats and game.final_price_display == price_stats.min %}
+          <span class="badge bg-success">Исторический минимум!</span>
         {% endif %}
       </div>
+      {% if price_stats %}
+        <div class="d-flex gap-3 small flex-wrap">
+          <span class="text-muted">Мин: <strong style="color:#8bc53f;">{{ price_stats.min }}</strong></span>
+          <span class="text-muted">Макс: <strong style="color:#c7d5e0;">{{ price_stats.max }}</strong></span>
+          <span class="text-muted">Средняя: <strong style="color:#66c0f4;">{{ price_stats.avg }}</strong></span>
+          <span class="text-muted">Точек: {{ price_stats.count }}</span>
+        </div>
+      {% endif %}
+    </div>
+
 
       {% if chart_payload %}
         {{ chart_payload|json_script:"price-chart-data" }}
@@ -263,10 +330,23 @@
 
     {% for c in comments %}
       <div class="border-top pt-3 mb-3" style="border-color: #2a3f55 !important;">
-        <div class="d-flex justify-content-between">
-          <strong style="color: #66c0f4;">{{ c.user.username }}</strong>
-          <span class="text-muted small">{{ c.created_at|date:"d.m.Y H:i" }}</span>
+              <div class="d-flex justify-content-between align-items-center">
+        <strong style="color: #66c0f4;">{{ c.user.username }}</strong>
+        <span class="text-muted small">
+          {{ c.created_at|date:"d.m.Y H:i" }}
+          {% if c.updated_at %}(изменено){% endif %}
+        </span>
+      </div>
+      {% if c.user == user %}
+        <div class="d-flex gap-2 mt-1">
+          <a href="{% url 'edit_comment' c.pk %}" class="btn btn-sm btn-outline-light py-0">Изменить</a>
+          <form method="post" action="{% url 'delete_comment' c.pk %}" class="d-inline">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline-danger py-0"
+                    onclick="return confirm('Удалить комментарий?')">Удалить</button>
+          </form>
         </div>
+      {% endif %}
         <p class="mb-0 mt-1" style="white-space: pre-line;">{{ c.text }}</p>
       </div>
     {% empty %}

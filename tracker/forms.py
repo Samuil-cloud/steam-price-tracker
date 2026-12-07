@@ -22,7 +22,7 @@ class CatalogFilterForm(forms.Form):
     sort = forms.ChoiceField(
         label="Сортировка", required=False,
         choices=[
-            ("-discount_percent", "По скидке"),
+            ("-discount_percent", "По скидке "),
             ("final_price", "Сначала дешёвые"),
             ("-final_price", "Сначала дорогие"),
             ("name", "По названию"),
@@ -111,7 +111,10 @@ class AvatarForm(forms.ModelForm):
         model = Profile
         fields = ["avatar"]
         widgets = {
-            "avatar": forms.ClearableFileInput(attrs={"class": "form-control"}),
+            "avatar": forms.FileInput(attrs={
+                "class": "form-control",
+                "accept": "image/*",
+            }),
         }
 
 class CommentForm(forms.ModelForm):

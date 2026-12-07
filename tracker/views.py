@@ -5,9 +5,11 @@ from django.db import IntegrityError
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import (AvatarForm,CatalogFilterForm,CommentForm,LoginForm, RegisterForm,WatchItemForm,)
-from .models import Game, Notification, WatchItem
+from .models import Comment, Game, Notification, WatchItem
 from django.utils import timezone
 from django.conf import settings
+
+from uuid import uuid4
 
 
 def catalog(request):
@@ -75,11 +77,18 @@ def game_detail(request, appid):
             "target": round(already_watching.target_price / 100, 2) if already_watching else None,
         }
         values = [s.price for s in points]
+        avg_val = sum(values) / len(values)
+        saving_cents = (game.initial_price - game.final_price) if (game.initial_price and game.final_price) else 0
+        diff_pct = round((avg_val - game.final_price) / avg_val * 100) if (
+                    avg_val > 0 and game.final_price is not None) else 0
+
         price_stats = {
             "min": f"${min(values) / 100:.2f}",
             "max": f"${max(values) / 100:.2f}",
-            "avg": f"${sum(values) / len(values) / 100:.2f}",
+            "avg": f"${avg_val / 100:.2f}",
             "count": len(points),
+            "saving": f"${saving_cents / 100:.2f}" if saving_cents > 0 else None,
+            "diff_percent": diff_pct,
         }
 
     back_url = request.session.get("last_catalog_url", "/")
@@ -157,15 +166,36 @@ def my_watchlist(request):
 
 
 def profile(request):
-    """Профиль: статус привязки Telegram и токен для deep-link."""
+    """Профиль: статус привязки Telegram, токен для deep-link и аватар."""
     if not request.user.is_authenticated:
         return redirect("login")
     prof = request.user.profile
+
+    # Удаление аватара — отдельный POST-путь (своя кнопка).
+    if request.method == "POST" and request.POST.get("remove_avatar"):
+        prof.avatar = None
+        prof.save(update_fields=["avatar"])
+        messages.success(request, "Аватар удалён.")
+        return redirect("profile")
+
+    # Загрузка/смена аватара.
+    if request.method == "POST":
+        form = AvatarForm(request.POST, request.FILES, instance=prof)
+        if form.is_valid():
+            if request.FILES.get("avatar"):
+                form.save()
+                messages.success(request, "Аватар обновлён.")
+            else:
+                messages.info(request, "Файл не выбран — аватар остался прежним.")
+            return redirect("profile")
+    else:
+        form = AvatarForm(instance=prof)
+
     return render(request, "tracker/profile.html", {
         "profile": prof,
         "bot_username": settings.BOT_USERNAME,
+        "avatar_form": form,
     })
-
 def my_notifications(request):
     """История уведомлений пользователя: что создано и что отправлено в Telegram."""
     if not request.user.is_authenticated:
@@ -202,3 +232,89 @@ def add_comment(request, appid):
         else:
             messages.error(request, "Не удалось добавить комментарий.")
     return redirect("game_detail", appid=game.appid)
+
+
+
+def unlink_telegram(request):
+    """Отвязать Telegram и сгенерировать новый токен привязки."""
+    if not request.user.is_authenticated:
+        return redirect("login")
+    if request.method == "POST":
+        prof = request.user.profile
+        prof.telegram_chat_id = ""
+        prof.telegram_username = ""
+        prof.link_token = uuid4().hex
+        prof.save(update_fields=["telegram_chat_id", "telegram_username", "link_token"])
+        messages.success(request, "Telegram отвязан. Новый токен привязки создан.")
+    return redirect("profile")
+
+
+def test_notification(request):
+    """Отправить тестовое уведомление в Telegram."""
+    if not request.user.is_authenticated:
+        return redirect("login")
+    prof = request.user.profile
+    if not prof.telegram_chat_id:
+        messages.error(request, "Сначала привяжи Telegram в профиле.")
+        return redirect("profile")
+    if request.method == "POST":
+        from tracker.models import Notification
+        from tracker.bot import send_pending_notifications
+
+        text = (
+            f"🔔 <b>Тестовое уведомление</b>\n"
+            f"Привет, {request.user.username}! Если ты видишь это сообщение — "
+            f"бот работает корректно."
+        )
+        Notification.objects.create(
+            user=request.user,
+            game=None,
+            price=0,
+            target_price=0,
+            text=text,
+            status="pending",
+        )
+        send_pending_notifications()
+        messages.success(request, "Тестовое уведомление отправлено. Проверь Telegram.")
+    return redirect("profile")
+
+def edit_comment(request, pk):
+    """Редактирование комментария: только автор."""
+    if not request.user.is_authenticated:
+        return redirect("login")
+    comment = get_object_or_404(Comment, pk=pk)
+    if comment.user != request.user:
+        messages.error(request, "Можно редактировать только свои комментарии.")
+        return redirect("game_detail", appid=comment.game.appid)
+
+    if request.method == "POST":
+        form = CommentForm(request.POST, instance=comment)
+        if form.is_valid():
+            edited = form.save(commit=False)
+            edited.updated_at = timezone.now()
+            edited.save()
+            messages.success(request, "Комментарий изменён.")
+            return redirect("game_detail", appid=comment.game.appid)
+    else:
+        form = CommentForm(instance=comment)
+
+    return render(request, "tracker/comment_edit.html", {
+        "form": form,
+        "comment": comment,
+    })
+
+
+def delete_comment(request, pk):
+    """Удаление комментария: только автор, только POST."""
+    if not request.user.is_authenticated:
+        return redirect("login")
+    comment = get_object_or_404(Comment, pk=pk)
+    if comment.user != request.user:
+        messages.error(request, "Можно удалять только свои комментарии.")
+        return redirect("game_detail", appid=comment.game.appid)
+
+    appid = comment.game.appid
+    if request.method == "POST":
+        comment.delete()
+        messages.success(request, "Комментарий удалён.")
+    return redirect("game_detail", appid=appid)

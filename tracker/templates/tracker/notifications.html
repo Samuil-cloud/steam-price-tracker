@@ -12,14 +12,21 @@
 {% for n in notifications %}
   <div class="card mb-3">
     <div class="card-body d-flex align-items-center gap-3 flex-wrap">
-      {% if n.game.header_image %}
-        <img src="{{ n.game.header_image }}" style="width: 120px; border-radius: 4px;" alt=""
-             onerror="this.onerror=null;this.src='/static/img/no-cover.svg';">
+        {% if n.game %}
+          {% if n.game.header_image %}
+            <img src="{{ n.game.header_image }}" style="width: 120px; border-radius: 4px;" alt=""
+                 onerror="this.onerror=null;this.src='/static/img/no-cover.svg';">
+          {% endif %}
+          <div class="flex-grow-1">
+            <div class="mb-1">
+              <a href="{% url 'game_detail' n.game.appid %}">{{ n.game.name }}</a>
+            </div>
+        {% else %}
+        <div class="flex-grow-1">
+          <div class="mb-1">
+            <strong>Системное уведомление</strong>
+          </div>
       {% endif %}
-      <div class="flex-grow-1">
-        <div class="mb-1">
-          <a href="{% url 'game_detail' n.game.appid %}">{{ n.game.name }}</a>
-        </div>
         <div class="small" style="color: #c7d5e0;">{{ n.text|safe|linebreaksbr }}</div>
       </div>
       <div class="text-end">

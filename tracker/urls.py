@@ -16,6 +16,10 @@ urlpatterns = [
     path("accounts/login/", views.login_view, name="login"),
     path("accounts/logout/", views.logout_view, name="logout"),
     path("game/<int:appid>/comment/", views.add_comment, name="add_comment"),
+    path("profile/unlink/", views.unlink_telegram, name="unlink_telegram"),
+    path("profile/test-notification/", views.test_notification, name="test_notification"),
+    path("comment/<int:pk>/edit/", views.edit_comment, name="edit_comment"),
+    path("comment/<int:pk>/delete/", views.delete_comment, name="delete_comment"),
 ]
 
 if settings.DEBUG:

@@ -3,13 +3,13 @@
 {% block title %}Каталог{% endblock %}
 
 {% block content %}
-<h1 class="mb-4">Каталог скидок</h1>
+<h1 class="mb-4">Каталог игр</h1>
 
 <form method="get" action="/" class="row g-3 mb-4">
-  <div class="col-md-4">
+  <div class="col-md-3">
     {{ form.q }}
   </div>
-  <div class="col-md-3">
+  <div class="col-md-2">
     {{ form.genre }}
   </div>
   <div class="col-md-2 d-flex align-items-center">
@@ -20,11 +20,14 @@
       </label>
     </div>
   </div>
-  <div class="col-md-2">
+  <div class="col-md-3">
     {{ form.sort }}
   </div>
-  <div class="col-md-1">
-    <button type="submit" class="btn btn-primary w-100">Применить</button>
+  <div class="col-md-2 d-flex gap-2">
+  <button type="submit" class="btn btn-primary w-100">Применить</button>
+  {% if request.GET %}
+    <a href="/" class="btn btn-outline-secondary">Сброс</a>
+  {% endif %}
   </div>
 </form>
 

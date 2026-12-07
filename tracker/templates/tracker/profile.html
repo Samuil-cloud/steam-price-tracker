@@ -1,35 +1,122 @@
 {% extends "base.html" %}
 {% block title %}Профиль{% endblock %}
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-6">
-    <div class="card p-4">
-      <h1 class="h3 mb-3">Профиль: {{ user.username }}</h1>
+<div class="container">
+  <div class="row justify-content-center">
+    <div class="col-md-8">
+      <div class="card" style="background: #1b2838; border: 1px solid #2a475e;">
+        <div class="card-body position-relative">
 
-      {% if profile.telegram_chat_id %}
-        <div class="alert alert-success">
-          Telegram привязан: chat_id {{ profile.telegram_chat_id }}.
-          Уведомления будут приходить в бота.
-        </div>
-      {% else %}
-        <div class="alert alert-warning">
-          Telegram не привязан. Привязка появится после настройки бота (следующий шаг).
-        </div>
-      {% endif %}
+                    <!-- Telegram-бот: кнопка в углу + плашка внутри карточки -->
+          <div class="mb-4 position-relative">
+            <!-- Кнопка в правом верхнем углу -->
+            <div id="telegram-button" class="position-absolute" style="top: 0; right: 0; z-index: 10;">
+              <button type="button" class="btn btn-primary btn-sm px-3"
+                      onclick="document.getElementById('telegram-button').style.display='none'; document.getElementById('telegram-block').style.display='block';">
+                🤖 Telegram-бот
+              </button>
+            </div>
 
-      <h5 class="mt-4">Токен привязки</h5>
-      <p class="text-muted small mb-2">
-        По этой ссылке бот поймёт, какой аккаунт привязать к твоему Telegram:
-      </p>
+            <!-- Плашка (внутри карточки, зелёная, скрыта по умолчанию) -->
+            <div id="telegram-block" style="display: none; background: rgba(40, 167, 69, 0.15); border: 1px solid #28a745; border-radius: 12px; padding: 20px; min-height: 140px;">
+              <!-- Крестик закрытия -->
+              <button type="button" class="btn-close btn-close-white position-absolute" style="top: 12px; right: 12px;"
+                      onclick="document.getElementById('telegram-button').style.display='block'; document.getElementById('telegram-block').style.display='none';"
+                      aria-label="Закрыть"></button>
+
+              {% if profile.telegram_chat_id %}
+                <div class="d-flex align-items-start gap-3 mb-3 mt-2">
+                  <span style="color: #8bc53f; font-size: 2.5rem; line-height: 1;">✓</span>
+                  <div>
+                    <h5 class="mb-1" style="color: #8bc53f; font-weight: bold;">Telegram привязан</h5>
+                    <p class="text-muted mb-0">Уведомления о снижении цен приходят в бота.</p>
+                  </div>
+                </div>
+                <div class="d-flex gap-2 mt-3">
+                  <form method="post" action="{% url 'test_notification' %}" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-light">🔔 Тест</button>
+                  </form>
+                  <form method="post" action="{% url 'unlink_telegram' %}" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-danger"
+                            onclick="return confirm('Отвязать аккаунт от бота? Уведомления перестанут приходить.')">
+                      Отвязать аккаунт от бота
+                    </button>
+                  </form>
+                </div>
+              {% else %}
+                <div class="d-flex align-items-start gap-3 mt-2">
+                  <span style="color: #f0ad4e; font-size: 2.5rem; line-height: 1;">⚠</span>
+                  <div>
+                    <h5 class="mb-1" style="color: #f0ad4e; font-weight: bold;">Telegram не привязан</h5>
+                    <p class="text-muted mb-0">Используй ссылку ниже, чтобы привязать бота.</p>
+                  </div>
+                </div>
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- Заголовок профиля -->
+          <div class="d-flex align-items-center mb-4">
+            {% if profile.avatar %}
+              <img src="{{ profile.avatar.url }}" alt="Аватар"
+                   class="rounded-circle me-3"
+                   style="width: 80px; height: 80px; object-fit: cover; border: 2px solid #66c0f4;">
+            {% else %}
+              <div class="rounded-circle d-flex align-items-center justify-content-center me-3"
+                   style="width: 80px; height: 80px; background: linear-gradient(160deg, #1b2838, #2a475e); border: 2px solid #2a3f55;">
+                <span style="font-size: 2rem; color: #66c0f4;">{{ user.username|first|upper }}</span>
+              </div>
+            {% endif %}
+            <div>
+              <h3 class="mb-1" style="color: #c7d5e0;">{{ user.username }}</h3>
+              <p class="text-muted mb-0 small">Участник с {{ user.date_joined|date:"d.m.Y" }}</p>
+            </div>
+          </div>
+
+          <!-- Аватар -->
+          <div class="mb-4">
+            <h5 class="mb-3" style="color: #c7d5e0;">Аватар</h5>
+            <form method="post" enctype="multipart/form-data" id="avatar-form" class="d-flex align-items-center gap-2 flex-wrap">
+              {% csrf_token %}
+              <input type="file" id="avatar-input" name="avatar" accept="image/*" style="display: none;"
+                     onchange="document.getElementById('avatar-submit').disabled = !this.files.length">
+              <label for="avatar-input" class="btn btn-sm btn-outline-light" style="cursor: pointer;">
+                📷 Выбрать файл
+              </label>
+              <button type="submit" id="avatar-submit" class="btn btn-sm btn-primary" disabled>Сохранить аватар</button>
+              {% if profile.avatar %}
+                <button type="button" class="btn btn-sm btn-outline-secondary"
+                        onclick="if(confirm('Удалить аватар?')){document.getElementById('remove-avatar-form').submit();}">
+                  Удалить
+                </button>
+              {% endif %}
+            </form>
+            {% if profile.avatar %}
+              <form method="post" id="remove-avatar-form" style="display: none;">
+                {% csrf_token %}
+                <input type="hidden" name="remove_avatar" value="1">
+              </form>
+            {% endif %}
+            <p class="text-muted small mt-2 mb-0">Форматы: JPG, PNG, GIF. Максимальный размер: 5 МБ.</p>
+          </div>
+
+          <!-- Токен привязки Telegram -->
+          <div>
+            <h5 class="mb-3" style="color: #c7d5e0;">Токен привязки Telegram</h5>
+            <p class="text-muted small mb-2">По этой ссылке бот поймёт, какой аккаунт привязать к твоему Telegram:</p>
             <a class="d-block p-2 rounded text-decoration-none"
-         style="background: var(--st-bg2); word-break: break-all; color: #66c0f4;"
-         href="https://t.me/{{ bot_username }}?start={{ profile.link_token }}"
-         target="_blank" rel="noopener">
-        https://t.me/{{ bot_username }}?start={{ profile.link_token }}
-      </a>
-      <p class="text-muted small mt-3">
-        Нажми на ссылку, затем «Запустить» в Telegram — аккаунт привяжется автоматически.
-      </p>
+               style="background: #2a475e; word-break: break-all; color: #66c0f4;"
+               href="https://t.me/{{ bot_username }}?start={{ profile.link_token }}"
+               target="_blank" rel="noopener">
+              https://t.me/{{ bot_username }}?start={{ profile.link_token }}
+            </a>
+            <p class="text-muted small mt-2 mb-0">Нажми на ссылку, затем «Запустить» в Telegram — аккаунт привяжется автоматически.</p>
+          </div>
+
+        </div>
+      </div>
     </div>
   </div>
 </div>

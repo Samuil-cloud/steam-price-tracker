@@ -19,6 +19,11 @@ class Game(models.Model):
     header_image = models.URLField("Обложка", blank=True)
     short_description = models.TextField("Описание", blank=True)
     genres = models.CharField("Жанры", max_length=200, blank=True)  # строкой, без M2M — проще
+    developers = models.CharField("Разработчик", max_length=200, blank=True)
+    publishers = models.CharField("Издатель", max_length=200, blank=True)
+    release_date = models.CharField("Дата выхода", max_length=64, blank=True)
+    platforms = models.CharField("Платформы", max_length=100, blank=True)
+    categories = models.CharField("Особенности", max_length=300, blank=True)
     currency = models.CharField("Валюта", max_length=3, default="USD")
     initial_price = models.PositiveIntegerField("Базовая цена, центы", null=True, blank=True)
     final_price = models.PositiveIntegerField("Текущая цена, центы", null=True, blank=True)
@@ -111,12 +116,13 @@ class Notification(models.Model):
     STATUSES = [("pending", "Ожидает"), ("sent", "Отправлено"), ("failed", "Ошибка")]
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notifications")
-    game = models.ForeignKey(Game, on_delete=models.CASCADE, related_name="notifications")
-    watch_item = models.ForeignKey(WatchItem, on_delete=models.CASCADE, related_name="notifications")
+    # Добавляем null=True, blank=True для тестовых уведомлений
+    game = models.ForeignKey(Game, on_delete=models.CASCADE, related_name="notifications", null=True, blank=True)
+    watch_item = models.ForeignKey(WatchItem, on_delete=models.CASCADE, related_name="notifications", null=True, blank=True)
     price = models.PositiveIntegerField("Цена на момент отправки")
     target_price = models.PositiveIntegerField("Целевая цена")
     text = models.TextField("Текст сообщения")
-    status = models.CharField("Статус", max_length=10, choices=STATUSES, default="pending", db_index=True)
+    status = models.CharField("Статус", max_length=16, choices=STATUSES, default="pending", db_index=True)
     attempts = models.PositiveSmallIntegerField("Попыток", default=0)
     error = models.CharField("Ошибка", max_length=300, blank=True)
     created_at = models.DateTimeField("Создано", auto_now_add=True)
@@ -128,11 +134,12 @@ class Notification(models.Model):
         ordering = ["-created_at"]
         constraints = [
             models.UniqueConstraint(fields=["watch_item", "price"], name="uniq_watch_price"),
-        ]  # идемпотентность: на одну цену — одно уведомление
+        ]
 
+    # Защищаем вывод названия от ошибки, если игры нет (game is None)
     def __str__(self):
-        return f"{self.game.name} — {self.get_status_display()}"
-
+        game_name = self.game.name if self.game else "Тест"
+        return f"{game_name} — {self.get_status_display()}"
 
 class Profile(models.Model):
     """Расширение стандартного User: привязка Telegram."""
@@ -173,6 +180,7 @@ class Comment(models.Model):
     )
     text = models.TextField("Текст", max_length=1000)
     created_at = models.DateTimeField("Создан", auto_now_add=True)
+    updated_at = models.DateTimeField("Изменён", null=True, blank=True)
 
     class Meta:
         verbose_name = "Комментарий"

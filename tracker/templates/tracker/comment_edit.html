@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Изменить комментарий{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8">
+    <div class="card p-4">
+      <h4 class="mb-3">Изменить комментарий</h4>
+      <p class="text-muted small">
+        Игра: <a href="{% url 'game_detail' comment.game.appid %}">{{ comment.game.name }}</a>
+      </p>
+      <form method="post">
+        {% csrf_token %}
+        {{ form.text }}
+        <div class="d-flex gap-2 mt-3">
+          <button type="submit" class="btn btn-primary btn-sm">Сохранить</button>
+          <a href="{% url 'game_detail' comment.game.appid %}" class="btn btn-outline-light btn-sm">Отмена</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

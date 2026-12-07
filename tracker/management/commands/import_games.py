@@ -31,6 +31,11 @@ class Command(BaseCommand):
                 time.sleep(2)
                 continue
 
+            game.developers = info.get("developers", "")
+            game.publishers = info.get("publishers", "")
+            game.release_date = info.get("release_date", "")
+            game.platforms = info.get("platforms", "")
+            game.categories = info.get("categories", "")
             game.name = info["name"] or game.name
             game.header_image = info["header_image"]
             game.short_description = info["short_description"]
