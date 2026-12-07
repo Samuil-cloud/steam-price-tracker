@@ -74,48 +74,112 @@
     .st-footer { color: var(--st-muted); font-size: .85rem; border-top: 1px solid #2a3f55; }
     :focus-visible { outline: 2px solid var(--st-accent); outline-offset: 2px; }
   </style>
-  <style>
-  .telegram-linked {
-    background: rgba(40, 167, 69, 0.15);
-    border: 1px solid #28a745;
-  }
-  .telegram-unlinked {
-    background: rgba(255, 193, 7, 0.15);
-    border: 1px solid #ffc107;
-  }
+    <style>
+    .telegram-linked {
+      background: rgba(40, 167, 69, 0.15);
+      border: 1px solid #28a745;
+    }
+    .telegram-unlinked {
+      background: rgba(255, 193, 7, 0.15);
+      border: 1px solid #ffc107;
+    }
+    /* Navbar: живость */
+    .st-nav .nav-link { position: relative; transition: color .2s; }
+    .st-nav .nav-link::after {
+      content: ""; position: absolute; left: 12px; right: 12px; bottom: 4px; height: 2px;
+      background: var(--st-accent); transform: scaleX(0); transform-origin: left; transition: transform .25s;
+    }
+    .st-nav .nav-link:hover::after, .st-nav .nav-link.active::after { transform: scaleX(1); }
+    .st-nav .nav-link.active { color: #66c0f4 !important; }
+    .navbar-brand svg { transition: transform .3s; }
+    .navbar-brand:hover svg { transform: rotate(-12deg) scale(1.08); }
+    .nav-avatar { width: 28px; height: 28px; object-fit: cover; border: 1px solid #66c0f4; }
+    .nav-avatar-fallback {
+      width: 28px; height: 28px; background: linear-gradient(160deg, #1b2838, #2a475e);
+      border: 1px solid #2a3f55; color: #66c0f4; font-size: .8rem;
+    }
+    .st-info-btn {
+      color: #ff5c5c; line-height: 1; text-decoration: none;
+      transition: color .2s, transform .2s, filter .2s;
+    }
+    .st-info-btn:hover {
+      color: #ff8787; transform: scale(1.15);
+      filter: drop-shadow(0 0 6px rgba(255, 92, 92, .55));
+    }
+    /* Модалка «О сайте»: фирменный стиль */
+    #aboutModal .modal-content {
+      background: linear-gradient(180deg, var(--st-card2), var(--st-card));
+      color: var(--st-text);
+      border: none; border-radius: 10px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, .6), 0 0 0 1px var(--st-border);
+    }
+    #aboutModal .modal-header {
+      background: linear-gradient(90deg, rgba(102, 192, 244, .12), transparent 60%);
+      border-bottom: 1px solid var(--st-border);
+    }
+    #aboutModal .modal-title { letter-spacing: .3px; }
+    #aboutModal .modal-body h6 {
+      margin-top: 1.1rem; padding-left: .6rem;
+      border-left: 3px solid var(--st-accent);
+    }
+    #aboutModal .modal-body ul { list-style: none; padding-left: .2rem; }
+    #aboutModal .modal-body ul li { position: relative; padding-left: 1.1rem; margin-bottom: .35rem; }
+    #aboutModal .modal-body ul li::before {
+      content: ""; position: absolute; left: 0; top: .55em;
+      width: .55rem; height: 2px; background: var(--st-accent2);
+    }
+    #aboutModal .modal-footer::before {
+      content: "Esc — закрыть"; margin-right: auto;
+      color: var(--st-muted); font-size: .75rem;
+      border: 1px solid var(--st-border); border-radius: 4px; padding: 2px 6px;
+    }
   </style>
 </head>
 <body>
   <nav class="navbar navbar-expand-lg sticky-top st-nav">
     <div class="container">
       <a class="navbar-brand d-inline-flex align-items-center" href="/">
-        <svg xmlns="http://w3.org" width="24" height="24" fill="currentColor" class="me-2" viewBox="0 0 16 16">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="me-2" viewBox="0 0 16 16">
           <path d="M.329 10.333A8.01 8.01 0 0 0 7.99 16C12.414 16 16 12.418 16 8s-3.586-8-8.009-8A8.006 8.006 0 0 0 0 7.468l.003.006 4.304 1.769A2.2 2.2 0 0 1 5.62 8.88l1.96-2.844-.001-.04a3.046 3.046 0 0 1 3.042-3.043 3.046 3.046 0 0 1 3.042 3.043 3.047 3.047 0 0 1-3.111 3.044l-2.804 2a2.223 2.223 0 0 1-3.075 2.11 2.22 2.22 0 0 1-1.312-1.568L.33 10.333Z"/>
           <path d="M4.868 12.683a1.715 1.715 0 0 0 1.318-3.165 1.7 1.7 0 0 0-1.263-.02l1.023.424a1.261 1.261 0 1 1-.97 2.33l-.99-.41a1.7 1.7 0 0 0 .882.84Zm3.726-6.687a2.03 2.03 0 0 0 2.027 2.029 2.03 2.03 0 0 0 2.027-2.029 2.03 2.03 0 0 0-2.027-2.027 2.03 2.03 0 0 0-2.027 2.027m2.03-1.527a1.524 1.524 0 1 1-.002 3.048 1.524 1.524 0 0 1 .002-3.048"/>
         </svg>
         <span>Steam Tracker</span>
       </a>
-        <div class="navbar-nav ms-auto align-items-lg-center">
-          {% if user.is_authenticated %}
-            <a class="nav-link" href="{% url 'my_watchlist' %}">Избранное</a>
-            <a class="nav-link" href="{% url 'my_notifications' %}">Уведомления</a>
-            <a class="nav-link" href="{% url 'profile' %}">Профиль</a>
-            <span class="nav-link">{{ user.username }}</span>
-            <form method="post" action="{% url 'logout' %}" class="d-inline">
-              {% csrf_token %}
-              <button type="submit" class="btn btn-link nav-link">Выход</button>
-            </form>
-          {% else %}
-            <a class="nav-link" href="{% url 'login' %}">Вход</a>
-            <a class="nav-link" href="{% url 'register' %}">Регистрация</a>
-          {% endif %}
-        </div>
+      <button type="button" class="btn btn-link p-0 ms-2 st-info-btn"
+              data-bs-toggle="modal" data-bs-target="#aboutModal"
+              title="О сайте" aria-label="О сайте">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
+          <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
+          <path d="M7.002 11a1 1 0 1 1 2 0 1 1 0 0 1-2 0zM7.1 4.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 4.995z"/>
+        </svg>
+      </button>
+      <div class="navbar-nav ms-auto align-items-lg-center">
+        {% if user.is_authenticated %}
+          <a class="nav-link{% if request.resolver_match.url_name == 'my_watchlist' %} active{% endif %}" href="{% url 'my_watchlist' %}">Избранное</a>
+          <a class="nav-link{% if request.resolver_match.url_name == 'my_notifications' %} active{% endif %}" href="{% url 'my_notifications' %}">Уведомления</a>
+          <a class="nav-link{% if request.resolver_match.url_name == 'profile' %} active{% endif %}" href="{% url 'profile' %}">Профиль</a>
+          <a class="nav-link d-inline-flex align-items-center gap-2" href="{% url 'profile' %}">
+            {% if user.profile.avatar %}
+              <img src="{{ user.profile.avatar.url }}" alt="" class="rounded-circle nav-avatar">
+            {% else %}
+              <span class="rounded-circle d-inline-flex align-items-center justify-content-center nav-avatar-fallback">{{ user.username|first|upper }}</span>
+            {% endif %}
+            {{ user.username }}
+          </a>
+          <form method="post" action="{% url 'logout' %}" class="d-inline">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-link nav-link">Выход</button>
+          </form>
+        {% else %}
+          <a class="nav-link" href="{% url 'login' %}">Вход</a>
+          <a class="nav-link" href="{% url 'register' %}">Регистрация</a>
+        {% endif %}
       </div>
     </div>
   </nav>
 
   <main class="container py-4">
-        {% if messages %}
+    {% if messages %}
       {% for message in messages %}
         <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show auto-hide" role="alert">
           {{ message }}
@@ -126,24 +190,78 @@
     {% block content %}{% endblock %}
   </main>
 
-  <footer class="st-footer container py-3 mt-4">
-    Учебный проект. Данные Steam. Часть истории цен — демонстрационные данные.
+  <footer class="st-footer container py-4 mt-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div>
+        <strong style="color: #66c0f4;">Steam Tracker</strong>
+        <div class="small">Цены, история и уведомления — в одном месте.</div>
+      </div>
+      <div class="small text-end">
+        Django · Bootstrap · Chart.js · Telegram Bot API<br>
+        Учебный проект. Данные: публичный Steam API.<br>
+        Часть истории цен — демонстрационные данные.
+      </div>
+    </div>
   </footer>
+    <!-- О сайте -->
+  <div class="modal fade" id="aboutModal" tabindex="-1" aria-labelledby="aboutModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header" style="border-color: var(--st-border);">
+          <h5 class="modal-title" id="aboutModalLabel" style="color: var(--st-accent);">О сайте Steam Tracker</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+        </div>
+        <div class="modal-body">
+          <p>
+            Steam Tracker — учебный веб-проект: каталог игр Steam с отслеживанием цен,
+            историей изменений и уведомлениями о снижении цены в Telegram.
+          </p>
+          <h6 style="color: var(--st-accent);">Что умеет сайт</h6>
+          <ul class="small">
+            <li>Каталог: поиск, фильтр по жанру и скидке, сортировки, пагинация с сохранением фильтров.</li>
+            <li>Карточка игры: разработчик, издатель, дата выхода, платформы, возрастной рейтинг,
+                график истории цен и аналитика (минимум, максимум, средняя, исторический минимум).</li>
+            <li>Избранное с целевой ценой: уведомление придёт, когда цена упадёт до цели.</li>
+            <li>Обсуждение игры: комментарии; изменять и удалять может только автор.</li>
+            <li>Профиль: аватар, привязка Telegram по ссылке, тестовое уведомление, отвязка бота.</li>
+          </ul>
+          <h6 style="color: var(--st-accent);">Откуда данные</h6>
+          <p class="small">
+            Цены, описания и возрастные ограничения берутся из публичного Steam API (appdetails).
+            Часть истории цен — демонстрационные данные, о чём честно сказано в футере сайта.
+          </p>
+          <h6 style="color: var(--st-accent);">Как работают уведомления</h6>
+          <p class="small">
+            Фоновая джоба периодически обновляет цены. Когда цена игры из избранного опускается
+            до целевой, создаётся уведомление и Telegram-бот отправляет его в привязанный чат.
+          </p>
+          <h6 style="color: var(--st-accent);">Технологии</h6>
+          <p class="small mb-0">
+            Django 5.2 · SQLite · Bootstrap 5 · Chart.js · python-telegram-bot · APScheduler.
+          </p>
+        </div>
+        <div class="modal-footer" style="border-color: var(--st-border);">
+          <button type="button" class="btn btn-sm btn-primary" data-bs-dismiss="modal">Понятно</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script src="{% static 'vendor/bootstrap.bundle.min.js' %}"></script>
   {% block scripts %}{% endblock %}
   <script>
-  // Авто-скрытие сообщений через 3 секунды
-  document.addEventListener('DOMContentLoaded', function() {
-    setTimeout(function() {
-      var alerts = document.querySelectorAll('.alert.auto-hide');
-      alerts.forEach(function(alert) {
-        alert.style.transition = 'opacity 0.5s';
-        alert.style.opacity = '0';
-        setTimeout(function() { alert.remove(); }, 500);
-      });
-    }, 3000);
-  });
+    // Авто-скрытие flash-сообщений через 3 секунды.
+    // Плашки-предупреждения (18+, недоступность) класса auto-hide не имеют — живут всегда.
+    document.addEventListener('DOMContentLoaded', function() {
+      setTimeout(function() {
+        var alerts = document.querySelectorAll('.alert.auto-hide');
+        alerts.forEach(function(alert) {
+          alert.style.transition = 'opacity 0.5s';
+          alert.style.opacity = '0';
+          setTimeout(function() { alert.remove(); }, 500);
+        });
+      }, 3000);
+    });
   </script>
 </body>
 </html>
