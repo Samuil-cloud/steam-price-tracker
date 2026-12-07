@@ -1,6 +1,9 @@
 from django.contrib import admin
 
 from .models import Comment,Game, Notification, PriceSnapshot, Profile, WatchItem
+from .models import CommentReport
+from django.utils import timezone
+
 
 
 @admin.register(Game)
@@ -42,3 +45,50 @@ class CommentAdmin(admin.ModelAdmin):
     list_display = ("game", "user", "created_at")
     list_filter = ("game",)
     search_fields = ("text", "user__username")
+
+
+@admin.register(CommentReport)
+class CommentReportAdmin(admin.ModelAdmin):
+    list_display = ['comment', 'reporter', 'reason', 'created_at', 'is_reviewed']
+    list_filter = ['is_reviewed', 'created_at']
+    actions = ['mark_reviewed', 'ban_author']
+
+    def save_model(self, request, obj, form, change):
+        """При установке галочки 'Проверено' — автоматически банить автора и удалять комментарий."""
+        super().save_model(request, obj, form, change)
+        if obj.is_reviewed and obj.comment:
+            from .models import Profile
+            author = obj.comment.user
+            profile, created = Profile.objects.get_or_create(user=author)
+            if not profile.is_banned:
+                profile.is_banned = True
+                profile.banned_reason = f"Жалоба: {obj.reason}"
+                profile.banned_at = timezone.now()
+                profile.save()
+                obj.comment.delete()
+                self.message_user(request, f"Автор '{author.username}' забанен, комментарий удалён.")
+
+    def mark_reviewed(self, request, queryset):
+        queryset.update(is_reviewed=True)
+
+    mark_reviewed.short_description = "Отметить как проверенные"
+
+    def ban_author(self, request, queryset):
+        from .models import Profile
+        banned = 0
+        deleted = 0
+        for report in queryset:
+            author = report.comment.user
+            profile, created = Profile.objects.get_or_create(user=author)
+            profile.is_banned = True
+            profile.banned_reason = f"Жалоба: {report.reason}"
+            profile.banned_at = timezone.now()
+            profile.save()
+            report.comment.delete()
+            report.is_reviewed = True
+            report.save()
+            banned += 1
+            deleted += 1
+        self.message_user(request, f"Забанено авторов: {banned}. Удалено комментариев: {deleted}.")
+
+    ban_author.short_description = "Забанить автора и удалить этот комментарий"

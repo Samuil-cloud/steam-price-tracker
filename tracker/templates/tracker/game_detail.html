@@ -329,28 +329,38 @@
     {% endif %}
 
     {% for c in comments %}
-      <div class="border-top pt-3 mb-3" style="border-color: #2a3f55 !important;">
-              <div class="d-flex justify-content-between align-items-center">
-        <strong style="color: #66c0f4;">{{ c.user.username }}</strong>
-        <span class="text-muted small">
-          {{ c.created_at|date:"d.m.Y H:i" }}
-          {% if c.updated_at %}(изменено){% endif %}
-        </span>
-      </div>
-      {% if c.user == user %}
-        <div class="d-flex gap-2 mt-1">
-          <a href="{% url 'edit_comment' c.pk %}" class="btn btn-sm btn-outline-light py-0">Изменить</a>
-          <form method="post" action="{% url 'delete_comment' c.pk %}" class="d-inline">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-sm btn-outline-danger py-0"
-                    onclick="return confirm('Удалить комментарий?')">Удалить</button>
-          </form>
+<div class="card p-3 mt-4">
+    <div class="border-top pt-3 mb-3" style="border-color: #2a3f55 !important;">
+        <div class="d-flex justify-content-between align-items-center">
+            <strong style="color: #66c0f4;">{{ c.user.username }}</strong>
+            <span class="text-muted small">
+                {{ c.created_at|date:"d.m.Y H:i" }}
+                {% if c.updated_at %}(изменено){% endif %}
+            </span>
         </div>
-      {% endif %}
-        <p class="mb-0 mt-1" style="white-space: pre-line;">{{ c.text }}</p>
-      </div>
-    {% empty %}
-      <p class="text-muted small mb-0">Комментариев пока нет — будь первым.</p>
-    {% endfor %}
+        {% if c.user == user %}
+        <div class="d-flex gap-2 mt-1">
+            <a href="{% url 'edit_comment' c.pk %}" class="btn btn-sm btn-outline-light py-0">Изменить</a>
+            <form method="post" action="{% url 'delete_comment' c.pk %}" class="d-inline">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger py-0"
+                    onclick="return confirm('Удалить комментарий?')">Удалить</button>
+            </form>
+        </div>
+        {% elif user.is_authenticated %}
+        <form method="post" action="{% url 'report_comment' c.pk %}" style="display: inline;">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline-warning py-0"
+                onclick="return confirm('Пожаловаться на этот комментарий?')">
+                ⚠ Пожаловаться
+            </button>
+        </form>
+        {% endif %}
+    </div>
+    <p class="mb-0 mt-1" style="white-space: pre-line;">{{ c.text }}</p>
+</div>
+{% empty %}
+<p class="text-muted small mb-0">Комментариев пока нет — будь первым.</p>
+{% endfor %}
   </div>
 {% endblock %}

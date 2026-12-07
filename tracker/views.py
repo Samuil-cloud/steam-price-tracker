@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth import login, logout
+from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import IntegrityError
 from django.shortcuts import get_object_or_404, redirect, render
@@ -10,6 +11,9 @@ from django.utils import timezone
 from django.conf import settings
 
 from uuid import uuid4
+from .decorators import check_banned
+from .models import CommentReport
+from django.db.models import Q
 
 
 def catalog(request):
@@ -93,7 +97,21 @@ def game_detail(request, appid):
 
     back_url = request.session.get("last_catalog_url", "/")
 
-    comments = game.comments.select_related("user").all()[:50]
+
+    if request.user.is_authenticated and request.user.is_staff:
+        # Админ видит всё, включая комментарии забаненных
+        comments = game.comments.select_related("user", "user__profile").all()[:50]
+    elif request.user.is_authenticated:
+        # Обычный юзер видит незабаненные + свои собственные
+        comments = game.comments.select_related("user", "user__profile").filter(
+            Q(user__profile__is_banned=False) | Q(user=request.user)
+        )[:50]
+    else:
+        # Гость видит только незабаненные
+        comments = game.comments.select_related("user", "user__profile").filter(
+            user__profile__is_banned=False
+        )[:50]
+
     comment_form = CommentForm() if request.user.is_authenticated else None
 
     return render(request, "tracker/game_detail.html", {
@@ -215,9 +233,8 @@ def my_notifications(request):
         "stats": stats,
     })
 
-
+@check_banned
 def add_comment(request, appid):
-    """Добавить комментарий к игре (только для залогиненных)."""
     game = get_object_or_404(Game, appid=appid)
     if not request.user.is_authenticated:
         return redirect("login")
@@ -235,6 +252,8 @@ def add_comment(request, appid):
 
 
 
+
+@check_banned
 def unlink_telegram(request):
     """Отвязать Telegram и сгенерировать новый токен привязки."""
     if not request.user.is_authenticated:
@@ -248,7 +267,7 @@ def unlink_telegram(request):
         messages.success(request, "Telegram отвязан. Новый токен привязки создан.")
     return redirect("profile")
 
-
+@check_banned
 def test_notification(request):
     """Отправить тестовое уведомление в Telegram."""
     if not request.user.is_authenticated:
@@ -278,6 +297,7 @@ def test_notification(request):
         messages.success(request, "Тестовое уведомление отправлено. Проверь Telegram.")
     return redirect("profile")
 
+@check_banned
 def edit_comment(request, pk):
     """Редактирование комментария: только автор."""
     if not request.user.is_authenticated:
@@ -304,6 +324,7 @@ def edit_comment(request, pk):
     })
 
 
+@check_banned
 def delete_comment(request, pk):
     """Удаление комментария: только автор, только POST."""
     if not request.user.is_authenticated:
@@ -318,3 +339,20 @@ def delete_comment(request, pk):
         comment.delete()
         messages.success(request, "Комментарий удалён.")
     return redirect("game_detail", appid=appid)
+
+
+
+@login_required
+@check_banned
+def report_comment(request, pk):
+    """Создать жалобу на комментарий."""
+    comment = get_object_or_404(Comment, pk=pk)
+    if request.method == 'POST':
+        reason = request.POST.get('reason', 'Нецензурное содержание')
+        CommentReport.objects.create(
+            comment=comment,
+            reporter=request.user,
+            reason=reason
+        )
+        messages.success(request, "Жалоба отправлена модераторам.")
+    return redirect(request.META.get('HTTP_REFERER', 'catalog'))

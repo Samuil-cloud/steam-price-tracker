@@ -20,6 +20,7 @@ urlpatterns = [
     path("profile/test-notification/", views.test_notification, name="test_notification"),
     path("comment/<int:pk>/edit/", views.edit_comment, name="edit_comment"),
     path("comment/<int:pk>/delete/", views.delete_comment, name="delete_comment"),
+    path("comment/<int:pk>/report/", views.report_comment, name="report_comment"),
 ]
 
 if settings.DEBUG:

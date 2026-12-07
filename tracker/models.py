@@ -150,6 +150,10 @@ class Profile(models.Model):
     linked_at = models.DateTimeField("Привязан", null=True, blank=True)
     avatar = models.ImageField("Аватар", upload_to="avatars/", blank=True, null=True)
 
+    is_banned = models.BooleanField(default=False, verbose_name="Заблокирован")
+    banned_reason = models.TextField(blank=True, verbose_name="Причина блокировки")
+    banned_at = models.DateTimeField(null=True, blank=True, verbose_name="Дата блокировки")
+
     class Meta:
         verbose_name = "Профиль"
         verbose_name_plural = "Профили"
@@ -189,3 +193,19 @@ class Comment(models.Model):
 
     def __str__(self):
         return f"{self.user.username} → {self.game.name}"
+
+
+class CommentReport(models.Model):
+    comment = models.ForeignKey('Comment', on_delete=models.CASCADE, related_name='reports')
+    reporter = models.ForeignKey(User, on_delete=models.CASCADE, related_name='filed_reports')
+    reason = models.TextField(verbose_name="Причина жалобы")
+    created_at = models.DateTimeField(auto_now_add=True)
+    is_reviewed = models.BooleanField(default=False, verbose_name="Проверено")
+
+    class Meta:
+        verbose_name = "Жалоба"
+        verbose_name_plural = "Жалобы"
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"Жалоба на комментарий #{self.comment.id} от {self.reporter.username}"
